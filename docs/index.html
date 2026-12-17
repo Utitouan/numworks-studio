@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="description" content="Convertissez vos vidéos et galeries photos en applications externes .nwa pour calculatrice NumWorks (N0120/N0110) directement dans votre navigateur — codec NWM2 fluide, sans serveur." />
+  <meta property="og:title" content="NumWorks Studio — Convertisseur Vidéo & Photo vers .nwa" />
+  <meta property="og:description" content="Créez des apps vidéo (jusqu'à 24 IPS ou plusieurs minutes) et galeries photo .nwa pour NumWorks directement dans le navigateur." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5a623'/%3E%3Cpolygon points='24,18 24,46 47,32' fill='%23161004'/%3E%3C/svg%3E" />
+  <title>NumWorks Studio — Vidéo &amp; Photo vers .nwa</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <header class="topbar-wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>NumWorks Studio</h1>
+            <span class="codec-pill">NWM2</span>
+          </div>
+          <span class="brand-sub">Convertisseur Vidéo &amp; Galerie vers <code>.nwa</code></span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="modeBadge" class="status-pill">Détection…</span>
+        <button id="toggleEngineBtn" class="btn-text hidden" type="button">Mode navigateur</button>
+        <a class="btn-outline btn-sm" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
+          <span>Installer (.nwa)</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- CLEAN HERO INTRO -->
+    <section class="hero">
+      <p class="hero-lead">
+        Créez des applications <strong>vidéo</strong> et <strong>galerie photo</strong> pour votre calculatrice NumWorks — directement dans votre navigateur, sans installation.
+      </p>
+      <div class="hero-pills">
+        <span class="hero-chip">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          100 % privé (local)
+        </span>
+        <span class="hero-chip">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Jusqu'à 24 IPS · Huffman sans perte
+        </span>
+        <span class="hero-chip">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+          Optimisé 2496 Ko Flash (N0120 / N0110)
+        </span>
+      </div>
+    </section>
+
+    <!-- SEGMENTED MODE SWITCHER -->
+    <div class="segmented" role="tablist" aria-label="Mode de création">
+      <button id="tabVideo" class="seg-btn active" role="tab" aria-selected="true" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
+        <span>Studio Vidéo</span>
+      </button>
+      <button id="tabGallery" class="seg-btn" role="tab" aria-selected="false" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <span>Galerie Photo</span>
+      </button>
+    </div>
+
+    <!-- ==================== VIDEO MODE ==================== -->
+    <section id="panelVideo" class="stack">
+      <div class="card">
+        <div class="card-top">
+          <div class="step-heading">
+            <span class="step-num">1</span>
+            <h2>Source vidéo</h2>
+          </div>
+          <span class="meta-tag">MP4 · WebM · MOV · MKV · GIF</span>
+        </div>
+
+        <div id="videoDropzone" class="dropzone" tabindex="0">
+          <input id="videoInput" type="file" accept="video/*,image/gif" hidden />
+          <div class="drop-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <p class="drop-title">Glissez une vidéo ici ou <span>parcourir vos fichiers</span></p>
+          <p class="drop-sub">Redimensionnée en 320×240 avec optimisation automatique sous 2496 Ko</p>
+        </div>
+
+        <!-- Hidden source video used as decoder -->
+        <video id="videoPreview" playsinline muted class="sr-video"></video>
+
+        <div id="videoLoadedArea" class="hidden">
+          <div class="file-strip">
+            <div class="file-info">
+              <strong id="videoFileName">video.mp4</strong>
+              <span id="videoFileMeta" class="muted"></span>
+            </div>
+            <button id="changeVideoBtn" class="btn-outline btn-sm" type="button">Changer de vidéo</button>
+          </div>
+
+          <!-- CRISP 320x240 LIVE PREVIEW AT EXACT TARGET FPS -->
+          <div class="stage-wrap">
+            <div class="stage-canvas-box">
+              <canvas id="videoStageCanvas" width="320" height="240"></canvas>
+              <button id="stagePlayBtn" class="stage-play-overlay" type="button" aria-label="Lecture / Pause">
+                <svg id="stagePlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <svg id="stagePauseIcon" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              </button>
+            </div>
+
+            <div class="stage-bar">
+              <div class="stage-bar-left">
+                <button id="barPlayBtn" class="btn-icon-sm" type="button" title="Lecture / Pause">▶</button>
+                <span id="stageTimeText" class="mono">0.0s / 20.0s</span>
+                <span id="stageFpsBadge" class="fps-chip">15 IPS</span>
+              </div>
+              <div class="stage-bar-right">
+                <label class="check-inline muted">
+                  <input id="simJpegPreview" type="checkbox" />
+                  <span>Aperçu JPEG</span>
+                </label>
+                <button id="captureFrameIconBtn" class="btn-outline btn-xs" type="button">Capturer icône</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DUAL-HANDLE TIMELINE -->
+          <div class="trim-area">
+            <div class="trim-top">
+              <span class="label-sm">Découpage de l'extrait</span>
+              <span id="trimDurationBadge" class="accent-tag">20.0 s</span>
+            </div>
+
+            <div class="range-wrap">
+              <div class="range-track">
+                <div id="rangeSelection" class="range-selection"></div>
+                <div id="rangePlayhead" class="range-playhead"></div>
+              </div>
+              <input id="trimStartRange" class="range-input" type="range" min="0" max="20" step="0.1" value="0" aria-label="Début" />
+              <input id="trimEndRange" class="range-input" type="range" min="0" max="20" step="0.1" value="20" aria-label="Fin" />
+            </div>
+
+            <div class="trim-fields">
+              <label class="field">
+                <span>Début (s)</span>
+                <div class="inline-input">
+                  <input id="trimStart" type="number" min="0" step="0.1" value="0" />
+                  <button id="setStartNowBtn" class="btn-mini" type="button">Ici</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Fin (s)</span>
+                <div class="inline-input">
+                  <input id="trimEnd" type="number" min="0" step="0.1" value="20" />
+                  <button id="setEndNowBtn" class="btn-mini" type="button">Ici</button>
+                </div>
+              </label>
+              <div class="field field-info">
+                <span>Estimation</span>
+                <div id="videoEstimateHint" class="estimate-text">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <div class="step-heading">
+            <span class="step-num">2</span>
+            <h2>Compression &amp; réglages</h2>
+          </div>
+          <span id="maxDurPill" class="meta-tag">Max estimé : ~1 min</span>
+        </div>
+
+        <div class="grid-2-comp">
+          <label class="field">
+            <span>Profil de compression (NWM2)</span>
+            <select id="videoCompression">
+              <option value="auto" selected>Auto (optimal — 320×240 / 240×180 / 160×120 sans carré)</option>
+              <option value="hd">Haute netteté — 320×240 natif (Delta propre)</option>
+              <option value="cinema">Cinéma fluide — 240×180 lissé ×4/3 (images complètes, zéro carré)</option>
+              <option value="balanced">Longue durée / 24 IPS — 160×120 lissé ×2 (Delta propre)</option>
+              <option value="max">Durée maximale — 160×120 lissé ×2 compact</option>
+              <option value="mjpeg">MJPEG pur — 320×240 images complètes (sans Delta)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Recadrage</span>
+            <select id="videoFitMode">
+              <option value="cover" selected>Plein écran (recadré)</option>
+              <option value="contain">Adapter (bandes noires)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-2-comp field-row-gap">
+          <label class="field">
+            <span>Fluidité (IPS)</span>
+            <select id="videoFps">
+              <option value="auto" selected>Auto (optimal)</option>
+              <option value="24">24 IPS (cinéma — 160×120 ×2)</option>
+              <option value="20">20 IPS (ultra fluide)</option>
+              <option value="15">15 IPS (très fluide)</option>
+              <option value="14">14 IPS (fluide)</option>
+              <option value="12">12 IPS (équilibré)</option>
+              <option value="10">10 IPS (longue durée)</option>
+              <option value="8">8 IPS (durée max)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Qualité JPEG</span>
+            <select id="videoQuality">
+              <option value="auto" selected>Auto (max sous 2496 Ko)</option>
+              <option value="75">Très haute (Q75)</option>
+              <option value="60">Équilibrée (Q60)</option>
+              <option value="45">Compacte (Q45)</option>
+              <option value="32">Ultra-compacte (Q32)</option>
+              <option value="25">Extrême (Q25)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="options-row options-flex">
+          <label class="toggle-chip">
+            <input id="videoLoop" type="checkbox" checked />
+            <span>Lire en boucle</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="videoGrayscale" type="checkbox" />
+            <span>Noir &amp; blanc (+10 à 18 % de durée)</span>
+          </label>
+        </div>
+
+        <details class="accordion">
+          <summary>
+            <span>Sous-titres synchronisés (optionnel)</span>
+            <svg class="acc-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="accordion-body">
+            <p class="muted small">Temps en secondes depuis le début de l'extrait. Dessinés en direct par la calculatrice sans réduire la durée vidéo.</p>
+            <div id="subtitlesList" class="subtitles-list"></div>
+            <button id="addSubtitleBtn" class="btn-outline btn-sm" type="button">+ Ajouter un sous-titre</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== GALLERY MODE ==================== -->
+    <section id="panelGallery" class="stack hidden">
+      <div class="card">
+        <div class="card-top">
+          <div class="step-heading">
+            <span class="step-num">1</span>
+            <h2>Photos de la galerie</h2>
+          </div>
+          <span id="galleryCountChip" class="meta-tag">0 photo</span>
+        </div>
+
+        <div id="galleryDropzone" class="dropzone" tabindex="0">
+          <input id="galleryInput" type="file" accept="image/*" multiple hidden />
+          <div class="drop-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </div>
+          <p class="drop-title">Glissez vos photos ici ou <span>sélectionner des images</span></p>
+          <p class="drop-sub">JPG, PNG, WebP — jusqu'à 100+ photos dans une seule app NumWorks</p>
+        </div>
+
+        <div id="galleryToolbar" class="toolbar hidden">
+          <div class="toolbar-left">
+            <button id="addMorePhotosBtn" class="btn-outline btn-sm" type="button">+ Ajouter</button>
+            <span id="galleryEstimateHint" class="muted small"></span>
+          </div>
+          <button id="clearPhotosBtn" class="btn-text danger" type="button">Tout effacer</button>
+        </div>
+
+        <div id="photoGrid" class="photo-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <div class="step-heading">
+            <span class="step-num">2</span>
+            <h2>Réglages galerie</h2>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">
+            <span>Recadrage</span>
+            <select id="galleryFitMode">
+              <option value="contain" selected>Adapter (photo entière)</option>
+              <option value="cover">Plein écran (recadré)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Qualité JPEG</span>
+            <select id="galleryQuality">
+              <option value="auto" selected>Auto (max sous 2496 Ko)</option>
+              <option value="90">Très haute (Q90)</option>
+              <option value="78">Haute (Q78)</option>
+              <option value="62">Équilibrée (Q62)</option>
+              <option value="45">Compacte (Q45)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Diaporama (touche EXE)</span>
+            <select id="gallerySlideshow">
+              <option value="2">2 s / photo</option>
+              <option value="3" selected>3 s / photo</option>
+              <option value="5">5 s / photo</option>
+              <option value="8">8 s / photo</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="options-row">
+          <label class="toggle-chip">
+            <input id="galleryShowHud" type="checkbox" checked />
+            <span>Afficher le compteur et la légende au démarrage (masquable via OK)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== APP IDENTITY + EXPORT ==================== -->
+    <section class="card export-card">
+      <div class="card-top">
+        <div class="step-heading">
+          <span class="step-num">3</span>
+          <h2>Application &amp; Export</h2>
+        </div>
+        <span class="meta-tag">Icône 55×56 · Format .nwa</span>
+      </div>
+
+      <div class="identity-row">
+        <div class="icon-block">
+          <canvas id="iconCanvas" width="55" height="56" class="icon-thumb" title="Icône 55×56 NumWorks"></canvas>
+          <div class="icon-meta">
+            <input id="iconInput" type="file" accept="image/*" hidden />
+            <div class="icon-btns">
+              <button id="uploadIconBtn" class="btn-outline btn-xs" type="button">Choisir une icône</button>
+              <button id="resetIconBtn" class="btn-text" type="button">Par défaut</button>
+            </div>
+            <label class="check-inline small muted">
+              <input id="iconRounded" type="checkbox" checked />
+              <span>Coins arrondis</span>
+            </label>
+          </div>
+        </div>
+
+        <label class="field name-field">
+          <span>Nom sur l'écran d'accueil NumWorks</span>
+          <input id="appNameInput" type="text" maxlength="28" value="Ma Video" placeholder="Ex: Film, Vacances, Cours…" />
+        </label>
+      </div>
+
+      <div class="build-footer">
+        <button id="buildBtn" class="btn-primary" type="button" disabled>
+          Créer le fichier .nwa
+        </button>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div class="bar-track">
+            <div id="progressFill" class="bar-fill accent is-animated"></div>
+          </div>
+          <p id="progressText" class="muted small">Préparation…</p>
+        </div>
+
+        <div id="errorBox" class="notice notice-error hidden"></div>
+
+        <div id="resultBox" class="result-panel hidden">
+          <div class="result-top">
+            <div class="result-title-wrap">
+              <span class="ready-dot" aria-hidden="true"></span>
+              <strong>Fichier prêt</strong>
+              <span id="resultFilename" class="mono muted">app.nwa</span>
+            </div>
+            <span id="flashUsageText" class="mono small">0 / 2496 Ko</span>
+          </div>
+
+          <div class="bar-track">
+            <div id="flashFill" class="bar-fill green"></div>
+          </div>
+
+          <div id="resultStatsGrid" class="stats-row"></div>
+          <div id="resultWarn" class="notice notice-warn hidden"></div>
+
+          <div class="result-btns">
+            <a id="downloadBtn" class="btn-success" download>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Télécharger le .nwa</span>
+            </a>
+            <button id="installUsbBtn" class="btn-outline hidden" type="button">Installer en USB (nwlink)</button>
+          </div>
+          <p id="installStatus" class="small muted hidden"></p>
+
+          <div class="install-steps">
+            <span>Installation rapide :</span>
+            <span><strong>1.</strong> Téléchargez le <code>.nwa</code></span>
+            <span><strong>2.</strong> Ouvrez <a href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">my.numworks.com/apps</a></span>
+            <span><strong>3.</strong> Branchez en USB &amp; envoyez</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="shortcutsHint" class="shortcuts-hint">
+        Touches NumWorks : <kbd>OK</kbd> Pause/Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>Back</kbd>/<kbd>Home</kbd> Quitter
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>NumWorks Studio · Codec ouvert NWM2 · Aucun fichier n'est envoyé en ligne en mode navigateur.</p>
+  </footer>
+
+  <script src="jpeg-huff-opt.js"></script>
+  <script src="nwa-builder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

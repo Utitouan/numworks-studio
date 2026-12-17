@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+firmware/node_modules/
+firmware/output/
+.DS_Store
+Thumbs.db
