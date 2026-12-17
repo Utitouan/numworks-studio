@@ -1385,3 +1385,242 @@ kbd {
     grid-template-columns: 64px 64px 1fr 32px;
   }
 }
+
+
+/* --- UI polish: clearer hierarchy, calmer surfaces, and stronger focus states --- */
+:root {
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --shadow-card: 0 16px 38px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.shell {
+  max-width: 1040px;
+  gap: 20px;
+}
+
+.topbar {
+  max-width: 1040px;
+}
+
+.site-footer {
+  max-width: 1040px;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(22px, 4vw, 36px) clamp(18px, 4vw, 42px);
+  text-align: left;
+  border: 1px solid rgba(245, 166, 35, 0.16);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(245, 166, 35, 0.1), transparent 38%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+}
+
+.hero-lead {
+  max-width: 760px;
+  margin: 0 0 18px;
+  font-size: clamp(1.05rem, 2vw, 1.28rem);
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+}
+
+.hero-pills {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.hero-chip {
+  padding: 6px 11px;
+  background: rgba(9, 11, 16, 0.38);
+}
+
+.segmented {
+  position: relative;
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.seg-btn {
+  min-height: 48px;
+}
+
+.card {
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.card-top {
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.step-heading {
+  gap: 12px;
+}
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(245, 166, 35, 0.34);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(245, 166, 35, 0.19), rgba(245, 166, 35, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.field > span {
+  margin-bottom: 7px;
+  font-weight: 560;
+}
+
+.field input:not([type="checkbox"]):not([type="range"]),
+.field select {
+  min-height: 44px;
+}
+
+.dropzone {
+  min-height: 190px;
+  border-radius: 17px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0) 0 0 / 16px 16px,
+    linear-gradient(145deg, rgba(245, 166, 35, 0.035), rgba(255, 255, 255, 0.012));
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.dropzone:hover,
+.dropzone:focus-visible,
+.dropzone.is-dragover {
+  border-color: rgba(245, 166, 35, 0.72);
+  background-color: rgba(245, 166, 35, 0.045);
+}
+
+.drop-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+}
+
+.btn-primary,
+.btn-success,
+.btn-outline,
+.btn-mini,
+.seg-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-primary,
+.btn-success {
+  min-height: 46px;
+  border-radius: 12px;
+}
+
+.btn-outline {
+  min-height: 38px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+.dropzone:focus-visible {
+  outline: 3px solid rgba(245, 166, 35, 0.78);
+  outline-offset: 3px;
+}
+
+.stage-canvas-box {
+  border-radius: 16px;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.photo-card,
+.photo-item {
+  border-radius: 14px;
+}
+
+.export-card {
+  border-color: rgba(245, 166, 35, 0.22);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(245, 166, 35, 0.06), transparent 34%),
+    var(--surface);
+}
+
+.result-panel {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+@media (max-width: 720px) {
+  .shell {
+    gap: 14px;
+    padding-top: 12px;
+  }
+
+  .hero {
+    padding: 20px 17px;
+    border-radius: 17px;
+  }
+
+  .hero-lead {
+    margin-bottom: 14px;
+    font-size: 1rem;
+  }
+
+  .hero-pills {
+    gap: 7px;
+  }
+
+  .hero-chip {
+    font-size: 0.72rem;
+    padding: 5px 9px;
+  }
+
+  .seg-btn {
+    min-height: 46px;
+    padding: 10px 8px;
+    font-size: 0.84rem;
+  }
+
+  .card {
+    border-radius: 17px;
+  }
+
+  .card-top {
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .meta-tag {
+    white-space: normal;
+    text-align: right;
+  }
+
+  .dropzone {
+    min-height: 170px;
+    padding: 22px 14px;
+  }
+
+  .build-footer .btn-primary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
