@@ -45,38 +45,38 @@
     <!-- CLEAN HERO INTRO -->
     <section class="hero">
       <p class="hero-lead">
-        Créez des applications <strong>vidéo</strong> et <strong>galerie photo</strong> pour votre calculatrice NumWorks — directement dans votre navigateur, sans installation.
+        Transformez une <strong>vidéo</strong> ou des <strong>photos</strong> en application NumWorks.
       </p>
       <div class="hero-pills">
         <span class="hero-chip">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          100 % privé (local)
+          100 % local
         </span>
         <span class="hero-chip">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Jusqu'à 24 IPS · Huffman sans perte
+          Jusqu'à 24 IPS
         </span>
         <span class="hero-chip">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
-          Optimisé 2496 Ko Flash (N0120 / N0110)
+          Compatible N0120 / N0110
         </span>
       </div>
     </section>
 
     <!-- SEGMENTED MODE SWITCHER -->
     <div class="segmented" role="tablist" aria-label="Mode de création">
-      <button id="tabVideo" class="seg-btn active" role="tab" aria-selected="true" type="button">
+      <button id="tabVideo" class="seg-btn active" role="tab" aria-selected="true" aria-controls="panelVideo" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
         <span>Studio Vidéo</span>
       </button>
-      <button id="tabGallery" class="seg-btn" role="tab" aria-selected="false" type="button">
+      <button id="tabGallery" class="seg-btn" role="tab" aria-selected="false" aria-controls="panelGallery" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
         <span>Galerie Photo</span>
       </button>
     </div>
 
     <!-- ==================== VIDEO MODE ==================== -->
-    <section id="panelVideo" class="stack">
+    <section id="panelVideo" class="stack" role="tabpanel" aria-labelledby="tabVideo" tabindex="0">
       <div class="card">
         <div class="card-top">
           <div class="step-heading">
@@ -86,13 +86,14 @@
           <span class="meta-tag">MP4 · WebM · MOV · MKV · GIF</span>
         </div>
 
-        <div id="videoDropzone" class="dropzone" tabindex="0">
-          <input id="videoInput" type="file" accept="video/*,image/gif" hidden />
-          <div class="drop-icon">
+        <div id="videoDropzone" class="dropzone" role="button" aria-label="Choisir ou déposer une vidéo" aria-controls="videoInput" aria-describedby="videoDropHelp" tabindex="0">
+          <input id="videoInput" type="file" accept="video/*,image/gif" aria-label="Sélectionner une vidéo" hidden />
+          <div class="drop-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
-          <p class="drop-title">Glissez une vidéo ici ou <span>parcourir vos fichiers</span></p>
-          <p class="drop-sub">Redimensionnée en 320×240 avec optimisation automatique sous 2496 Ko</p>
+          <p class="drop-title">Déposez votre vidéo ici</p>
+          <p class="drop-action">ou <span>choisir une vidéo</span></p>
+          <p id="videoDropHelp" class="drop-sub">MP4, WebM, MOV, MKV ou GIF <span aria-hidden="true">·</span> Vos fichiers restent sur cet appareil</p>
         </div>
 
         <!-- Hidden source video used as decoder -->
@@ -256,7 +257,7 @@
     </section>
 
     <!-- ==================== GALLERY MODE ==================== -->
-    <section id="panelGallery" class="stack hidden">
+    <section id="panelGallery" class="stack hidden" role="tabpanel" aria-labelledby="tabGallery" tabindex="0">
       <div class="card">
         <div class="card-top">
           <div class="step-heading">
@@ -266,13 +267,14 @@
           <span id="galleryCountChip" class="meta-tag">0 photo</span>
         </div>
 
-        <div id="galleryDropzone" class="dropzone" tabindex="0">
-          <input id="galleryInput" type="file" accept="image/*" multiple hidden />
-          <div class="drop-icon">
+        <div id="galleryDropzone" class="dropzone" role="button" aria-label="Choisir ou déposer des photos" aria-controls="galleryInput" aria-describedby="galleryDropHelp" tabindex="0">
+          <input id="galleryInput" type="file" accept="image/*" multiple aria-label="Sélectionner des photos" hidden />
+          <div class="drop-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           </div>
-          <p class="drop-title">Glissez vos photos ici ou <span>sélectionner des images</span></p>
-          <p class="drop-sub">JPG, PNG, WebP — jusqu'à 100+ photos dans une seule app NumWorks</p>
+          <p class="drop-title">Ajoutez vos photos à la galerie</p>
+          <p class="drop-action">Déposez-les ici ou <span>choisir des photos</span></p>
+          <p id="galleryDropHelp" class="drop-sub">JPG, PNG, WebP · Jusqu'à 100+ photos · Vos fichiers restent sur cet appareil</p>
         </div>
 
         <div id="galleryToolbar" class="toolbar hidden">
