@@ -3,18 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0d12" />
+  <meta name="theme-color" content="#f3f0e9" />
   <meta name="description" content="Convertissez vos vidéos et galeries photos en applications externes .nwa pour calculatrice NumWorks (N0120/N0110) directement dans votre navigateur — codec NWM2 fluide, sans serveur." />
   <meta property="og:title" content="NumWorks Studio — Convertisseur Vidéo & Photo vers .nwa" />
   <meta property="og:description" content="Créez des apps vidéo (jusqu'à 24 IPS ou plusieurs minutes) et galeries photo .nwa pour NumWorks directement dans le navigateur." />
   <meta property="og:type" content="website" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5a623'/%3E%3Cpolygon points='24,18 24,46 47,32' fill='%23161004'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d65b38'/%3E%3Cpolygon points='24,18 24,46 47,32' fill='%23fffdf8'/%3E%3C/svg%3E" />
   <title>NumWorks Studio — Vidéo &amp; Photo vers .nwa</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-glow" aria-hidden="true"></div>
-
   <header class="topbar-wrap">
     <div class="topbar">
       <div class="brand">
@@ -42,36 +40,27 @@
   </header>
 
   <main class="shell">
-    <!-- CLEAN HERO INTRO -->
     <section class="hero">
-      <p class="hero-lead">
-        Transformez une <strong>vidéo</strong> ou des <strong>photos</strong> en application NumWorks.
-      </p>
-      <div class="hero-pills">
-        <span class="hero-chip">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          100 % local
-        </span>
-        <span class="hero-chip">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Jusqu'à 24 IPS
-        </span>
-        <span class="hero-chip">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
-          Compatible N0120 / N0110
-        </span>
+      <div class="hero-copy">
+        <p class="hero-kicker">ATELIER POUR NUMWORKS <span>· N0120 / N0110</span></p>
+        <h2 class="hero-title">Vos médias.<br />Sur votre NumWorks.</h2>
       </div>
+      <aside class="hero-note" aria-label="Traitement des fichiers">
+        <span class="hero-note-label">VOS FICHIERS</span>
+        <strong>Restent sur l'appareil</strong>
+        <span class="hero-note-spec">N0120 / N0110 <i>·</i> 2496 Ko max.</span>
+      </aside>
     </section>
 
     <!-- SEGMENTED MODE SWITCHER -->
     <div class="segmented" role="tablist" aria-label="Mode de création">
       <button id="tabVideo" class="seg-btn active" role="tab" aria-selected="true" aria-controls="panelVideo" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
-        <span>Studio Vidéo</span>
+        <span>Vidéo</span>
       </button>
       <button id="tabGallery" class="seg-btn" role="tab" aria-selected="false" aria-controls="panelGallery" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-        <span>Galerie Photo</span>
+        <span>Photos</span>
       </button>
     </div>
 
@@ -91,9 +80,9 @@
           <div class="drop-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
-          <p class="drop-title">Déposez votre vidéo ici</p>
-          <p class="drop-action">ou <span>choisir une vidéo</span></p>
-          <p id="videoDropHelp" class="drop-sub">MP4, WebM, MOV, MKV ou GIF <span aria-hidden="true">·</span> Vos fichiers restent sur cet appareil</p>
+          <p class="drop-title">Déposez un fichier vidéo</p>
+          <p class="drop-action"><span>Parcourir les fichiers</span><em>ou glissez le fichier ici</em></p>
+          <p id="videoDropHelp" class="drop-sub">MP4 · WebM · MOV · MKV · GIF <span aria-hidden="true">/</span> Traitement sur cet appareil</p>
         </div>
 
         <!-- Hidden source video used as decoder -->
@@ -272,9 +261,9 @@
           <div class="drop-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           </div>
-          <p class="drop-title">Ajoutez vos photos à la galerie</p>
-          <p class="drop-action">Déposez-les ici ou <span>choisir des photos</span></p>
-          <p id="galleryDropHelp" class="drop-sub">JPG, PNG, WebP · Jusqu'à 100+ photos · Vos fichiers restent sur cet appareil</p>
+          <p class="drop-title">Ajoutez des photos à votre galerie</p>
+          <p class="drop-action"><span>Choisir des images</span><em>ou glissez un lot ici</em></p>
+          <p id="galleryDropHelp" class="drop-sub">JPG · PNG · WebP <span aria-hidden="true">/</span> Traitement sur cet appareil</p>
         </div>
 
         <div id="galleryToolbar" class="toolbar hidden">
