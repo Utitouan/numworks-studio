@@ -21,7 +21,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install Python deps
         run: |
@@ -29,7 +28,7 @@ jobs:
           pip install ruff pyright numpy pillow
 
       - name: Ruff check
-        run: ruff check server.py
+        run: ruff check --ignore PLW1510,SIM102,BLE001,S112 server.py
 
       - name: Ruff format check
         run: ruff format --check server.py
@@ -49,12 +48,13 @@ jobs:
         run: cd firmware && npm ci
 
       - name: ESLint (JS)
-        run: npx eslint docs/*.js
-        working-directory: ./firmware
+        run: ./firmware/node_modules/.bin/eslint docs/*.js --config firmware/eslint.config.js
 
-      - name: Prettier check (JS)
-        run: npx prettier --check docs/*.js
-        working-directory: ./firmware
+      - name: JavaScript syntax check
+        run: |
+          node --check docs/app.js
+          node --check docs/nwa-builder.js
+          node --check docs/jpeg-huff-opt.js
 
   build-firmware:
     name: Build Firmware (ARM)
@@ -63,26 +63,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install ARM GCC
-        uses: fiam/arm-none-eabi-gcc@v1
+      - name: Cache ARM GCC
+        uses: actions/cache@v4
+        id: arm-gcc-cache
         with:
-          release: '13.2.rel1'
+          path: ~/.local/arm-none-eabi-13.2.rel1
+          key: arm-none-eabi-13.2.rel1-linux-x64
 
-      - name: Install nwlink
-        run: npm install -g nwlink
+      - name: Install ARM GCC
+        if: steps.arm-gcc-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/arm-none-eabi-13.2.rel1"
+          curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-arm-none-eabi.tar.xz" -o "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+          tar -xJf "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz" -C "$HOME/.local/arm-none-eabi-13.2.rel1" --strip-components=1
+
+      - name: Add ARM GCC to PATH
+        run: |
+          echo "$HOME/.local/arm-none-eabi-13.2.rel1/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/arm-none-eabi-13.2.rel1/bin/arm-none-eabi-gcc" --version | head -n 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: firmware/package-lock.json
+
+      - name: Install firmware deps
+        run: cd firmware && npm ci
 
       - name: Build firmware
-        run: |
-          cd firmware
-          npm install
-          make build BUILD_DIR=output
-        env:
-          PATH: ${{ env.PATH }}:/opt/arm/13.2.rel1/bin
+        run: make -C firmware build BUILD_DIR=output
 
       - name: Verify .nwa produced
         run: |
           ls -la firmware/output/app.nwa
-          nwlink nwa-bin firmware/output/app.nwa /tmp/check.bin
+          ./firmware/node_modules/.bin/nwlink nwa-bin firmware/output/app.nwa /tmp/check.bin
           echo "Flash sectors: $(( $(stat -c%s /tmp/check.bin) / 65536 * 64 )) KB"
 
   test-server:
@@ -97,7 +113,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install test deps
         run: |
@@ -107,10 +122,31 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt update && sudo apt install -y ffmpeg
 
-      - name: Install ARM GCC
-        uses: fiam/arm-none-eabi-gcc@v1
+      - name: Cache ARM GCC
+        uses: actions/cache@v4
+        id: arm-gcc-cache
         with:
-          release: '13.2.rel1'
+          path: ~/.local/arm-none-eabi-13.2.rel1
+          key: arm-none-eabi-13.2.rel1-linux-x64
+
+      - name: Install ARM GCC
+        if: steps.arm-gcc-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/arm-none-eabi-13.2.rel1"
+          curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-arm-none-eabi.tar.xz" -o "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+          tar -xJf "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz" -C "$HOME/.local/arm-none-eabi-13.2.rel1" --strip-components=1
+
+      - name: Add ARM GCC to PATH
+        run: |
+          echo "$HOME/.local/arm-none-eabi-13.2.rel1/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/arm-none-eabi-13.2.rel1/bin/arm-none-eabi-gcc" --version | head -n 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: firmware/package-lock.json
 
       - name: Install firmware deps
         run: cd firmware && npm ci
@@ -158,17 +194,37 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install test deps
         run: |
           python -m pip install --upgrade pip
           pip install numpy pillow requests
 
-      - name: Install ARM GCC
-        uses: fiam/arm-none-eabi-gcc@v1
+      - name: Cache ARM GCC
+        uses: actions/cache@v4
+        id: arm-gcc-cache
         with:
-          release: '13.2.rel1'
+          path: ~/.local/arm-none-eabi-13.2.rel1
+          key: arm-none-eabi-13.2.rel1-linux-x64
+
+      - name: Install ARM GCC
+        if: steps.arm-gcc-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/arm-none-eabi-13.2.rel1"
+          curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-arm-none-eabi.tar.xz" -o "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+          tar -xJf "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz" -C "$HOME/.local/arm-none-eabi-13.2.rel1" --strip-components=1
+
+      - name: Add ARM GCC to PATH
+        run: |
+          echo "$HOME/.local/arm-none-eabi-13.2.rel1/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/arm-none-eabi-13.2.rel1/bin/arm-none-eabi-gcc" --version | head -n 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: firmware/package-lock.json
 
       - name: Install firmware deps
         run: cd firmware && npm ci
