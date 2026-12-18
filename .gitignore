@@ -4,3 +4,5 @@ firmware/node_modules/
 firmware/output/
 .DS_Store
 Thumbs.db
+tests/fixtures/
+*.nwa

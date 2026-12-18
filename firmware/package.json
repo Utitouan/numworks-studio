@@ -1,5 +1,14 @@
 {
   "dependencies": {
     "nwlink": "^0.0.19"
-  }
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0"
+  },
+  "scripts": {
+    "lint": "eslint ../docs/*.js",
+    "format:check": "prettier --check ../docs/*.js"
+  },
+  "type": "module"
 }

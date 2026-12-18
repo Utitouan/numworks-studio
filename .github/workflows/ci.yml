@@ -1,0 +1,206 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-typecheck:
+    name: Lint & Type-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pyright numpy pillow
+
+      - name: Ruff check
+        run: ruff check server.py
+
+      - name: Ruff format check
+        run: ruff format --check server.py
+
+      - name: Pyright type-check
+        run: pyright server.py
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: firmware/package-lock.json
+
+      - name: Install firmware deps
+        run: cd firmware && npm ci
+
+      - name: ESLint (JS)
+        run: npx eslint docs/*.js
+        working-directory: ./firmware
+
+      - name: Prettier check (JS)
+        run: npx prettier --check docs/*.js
+        working-directory: ./firmware
+
+  build-firmware:
+    name: Build Firmware (ARM)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ARM GCC
+        uses: fiam/arm-none-eabi-gcc@v1
+        with:
+          release: '13.2.rel1'
+
+      - name: Install nwlink
+        run: npm install -g nwlink
+
+      - name: Build firmware
+        run: |
+          cd firmware
+          make build BUILD_DIR=output
+        env:
+          PATH: ${{ env.PATH }}:/opt/arm/13.2.rel1/bin
+
+      - name: Verify .nwa produced
+        run: |
+          ls -la firmware/output/app.nwa
+          nwlink nwa-bin firmware/output/app.nwa /tmp/check.bin
+          echo "Flash sectors: $(( $(stat -c%s /tmp/check.bin) / 65536 * 64 )) KB"
+
+  test-server:
+    name: Test Server (Smoke)
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, build-firmware]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pillow pytest requests
+
+      - name: Install FFmpeg
+        run: sudo apt update && sudo apt install -y ffmpeg
+
+      - name: Install ARM GCC
+        uses: fiam/arm-none-eabi-gcc@v1
+        with:
+          release: '13.2.rel1'
+
+      - name: Install nwlink
+        run: npm install -g nwlink
+
+      - name: Generate synthetic test video
+        run: python scripts/gen_synthetic_video.py
+
+      - name: Start server
+        run: |
+          python server.py &
+          SERVER_PID=$!
+          sleep 3
+          echo $SERVER_PID > /tmp/server.pid
+        env:
+          PORT: 8765
+
+      - name: Health check
+        run: curl -sf http://127.0.0.1:8765/api/health | jq '.ok == true'
+
+      - name: Build video via API
+        run: |
+          curl -sf -X POST \
+            -F 'video=@tests/fixtures/synthetic_video.mp4' \
+            -F 'appName=TestCI' \
+            -F 'compressionMode=auto' \
+            -F 'fps=auto' \
+            -F 'quality=auto' \
+            http://127.0.0.1:8765/api/build-video | tee /tmp/build_result.json
+
+      - name: Verify build result
+        run: python scripts/verify_build.py /tmp/build_result.json
+
+      - name: Stop server
+        run: kill $(cat /tmp/server.pid) 2>/dev/null || true
+
+  test-gallery:
+    name: Test Gallery Build
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, build-firmware]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pillow requests
+
+      - name: Install ARM GCC
+        uses: fiam/arm-none-eabi-gcc@v1
+        with:
+          release: '13.2.rel1'
+
+      - name: Install nwlink
+        run: npm install -g nwlink
+
+      - name: Generate test photos
+        run: python scripts/gen_test_photos.py
+
+      - name: Start server
+        run: |
+          python server.py &
+          SERVER_PID=$!
+          sleep 3
+          echo $SERVER_PID > /tmp/server.pid
+        env:
+          PORT: 8766
+
+      - name: Health check
+        run: curl -sf http://127.0.0.1:8766/api/health | jq '.ok == true'
+
+      - name: Build gallery via API
+        run: |
+          curl -sf -X POST \
+            -F 'photos=@tests/fixtures/photos/photo_0.jpg' \
+            -F 'photos=@tests/fixtures/photos/photo_1.jpg' \
+            -F 'photos=@tests/fixtures/photos/photo_2.jpg' \
+            -F 'photos=@tests/fixtures/photos/photo_3.jpg' \
+            -F 'photos=@tests/fixtures/photos/photo_4.jpg' \
+            -F 'appName=GalerieTest' \
+            -F 'quality=auto' \
+            -F 'fitMode=contain' \
+            http://127.0.0.1:8766/api/build-gallery | tee /tmp/gallery_result.json
+
+      - name: Verify gallery build
+        run: python scripts/verify_gallery.py /tmp/gallery_result.json
+
+      - name: Stop server
+        run: kill $(cat /tmp/server.pid) 2>/dev/null || true

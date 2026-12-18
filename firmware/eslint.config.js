@@ -1,0 +1,37 @@
+export default [
+  {
+    files: ["**/*.js"],
+    ignores: ["node_modules/**", "output/**"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "script",
+      globals: {
+        window: "readonly",
+        document: "readonly",
+        console: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+        requestAnimationFrame: "readonly",
+        cancelAnimationFrame: "readonly",
+        Image: "readonly",
+        Canvas: "readonly",
+        URL: "readonly",
+        Uint8Array: "readonly",
+        ArrayBuffer: "readonly",
+        DataView: "readonly",
+        fetch: "readonly",
+        FormData: "readonly",
+        Blob: "readonly",
+        performance: "readonly",
+        crypto: "readonly",
+        btoa: "readonly",
+        atob: "readonly",
+      },
+    },
+    rules: {
+      "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+      "no-undef": "off",
+      "no-global-assign": "off",
+    },
+  },
+];
