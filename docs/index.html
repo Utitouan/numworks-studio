@@ -21,7 +21,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div id="globalDropOverlay" class="drop-overlay hidden" aria-hidden="true">
@@ -56,15 +56,79 @@
     <input id="iconInput" type="file" accept="image/*" hidden />
     <video id="videoPreview" playsinline muted class="sr-video"></video>
 
-    <!-- ==================== EMPTY DROP SCREEN ==================== -->
-    <section id="emptyHero" class="landing" aria-label="Importer un média">
-      <div id="smartDropzone" class="drop-card" role="button" tabindex="0" aria-label="Déposer ou choisir une vidéo ou des photos">
-        <div class="drop-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <!-- ==================== LANDING + DROP ==================== -->
+    <section id="emptyHero" class="landing" aria-label="Présentation et import">
+      <div class="hero-fold">
+        <div class="hero-text">
+          <h1>Mettez vos vidéos et photos sur NumWorks</h1>
+          <p>Transformez vos fichiers en véritable application <code>.nwa</code> pour N0120 / N0110 — directement dans votre navigateur.</p>
         </div>
-        <h1>Déposez une vidéo ou des photos</h1>
-        <span class="cta-primary inline-cta">Choisir un fichier</span>
-        <p class="drop-sub">MP4, MOV, WebM, GIF, JPG, PNG · 100 % local · .nwa</p>
+
+        <div id="smartDropzone" class="drop-card" role="button" tabindex="0" aria-label="Déposer ou choisir une vidéo ou des photos">
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <p class="drop-heading">Déposez une vidéo ou des photos</p>
+          <span class="cta-primary inline-cta">Choisir un fichier</span>
+          <p class="drop-sub">MP4, MOV, WebM, GIF, JPG, PNG · 100 % local</p>
+        </div>
+      </div>
+
+      <div class="landing-info">
+        <div class="feature-grid">
+          <article class="info-card">
+            <div class="info-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
+            </div>
+            <h2>Vidéos fluides</h2>
+            <p>Codec NWM2 optimisé : jusqu'à 24 IPS ou plusieurs minutes dans les 2496 Ko de mémoire flash, avec découpage et sous-titres.</p>
+          </article>
+
+          <article class="info-card">
+            <div class="info-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            </div>
+            <h2>Galeries 100+ photos</h2>
+            <p>Glissez un lot d'images, ajoutez des légendes et parcourez-les ou lancez un diaporama sur la calculatrice.</p>
+          </article>
+
+          <article class="info-card">
+            <div class="info-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h2>100 % privé, sans serveur</h2>
+            <p>La conversion tourne entièrement sur votre appareil. Aucun fichier n'est envoyé en ligne et aucun compte n'est requis.</p>
+          </article>
+        </div>
+
+        <div class="steps-strip">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Importez</strong>
+              <p>Glissez une vidéo ou des photos dans la zone ci-dessus.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Générez le .nwa</strong>
+              <p>L'encodage s'adapte automatiquement à la mémoire NumWorks.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Installez en USB</strong>
+              <p>Transférez sur <a href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">my.numworks.com/apps</a> en 10 secondes.</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="landing-footer">
+          <span>Compatible NumWorks N0120 / N0110 (Epsilon officiel)</span>
+          <a href="https://github.com/Utitouan/numworks-studio" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </footer>
       </div>
     </section>
 
@@ -358,8 +422,8 @@
     </section>
   </main>
 
-  <script src="jpeg-huff-opt.js?v=4"></script>
-  <script src="nwa-builder.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="jpeg-huff-opt.js?v=5"></script>
+  <script src="nwa-builder.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

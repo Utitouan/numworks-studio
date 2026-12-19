@@ -68,9 +68,10 @@ body {
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
@@ -102,9 +103,18 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-.mono {
+.mono,
+code {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+}
+
+code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88em;
 }
 
 .muted {
@@ -334,27 +344,58 @@ summary:focus-visible,
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 16px 24px 40px;
+  padding: 12px 24px 36px;
 }
 
-/* ---------- Landing / Drop Card ---------- */
+/* ---------- Landing + Drop Card ---------- */
 .landing {
   display: flex;
   flex: 1;
+  width: 100%;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.hero-fold {
+  display: flex;
+  min-height: calc(100dvh - 110px);
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-bottom: 8vh;
+  gap: 24px;
+  padding: 12px 0 24px;
+}
+
+.hero-text {
+  max-width: 600px;
+  text-align: center;
+}
+
+.hero-text h1 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: clamp(1.7rem, 3.6vw, 2.35rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.hero-text p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(0.92rem, 1.5vw, 1rem);
+  line-height: 1.55;
 }
 
 .drop-card {
   display: flex;
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 52px 28px 42px;
+  gap: 14px;
+  padding: 38px 28px 34px;
   border: 1.5px dashed var(--border-strong);
   border-radius: 26px;
   background: var(--surface);
@@ -371,26 +412,146 @@ summary:focus-visible,
 
 .drop-icon {
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   place-items: center;
-  border-radius: 16px;
+  border-radius: 15px;
   background: var(--surface-deep);
   color: var(--ink);
 }
 
-.drop-card h1 {
+.drop-heading {
   margin: 0;
   color: var(--ink);
-  font-size: 1.3rem;
+  font-size: 1.12rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .drop-sub {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+/* ---------- Landing Info Sections ---------- */
+.landing-info {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.info-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--surface-deep);
+  color: var(--ink);
+}
+
+.info-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.info-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.steps-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface-deep);
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-num {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.step-item strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.step-item p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.step-item a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.landing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.landing-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.landing-footer a:hover {
+  color: var(--ink);
 }
 
 /* ---------- Studio 2-Column Workspace ---------- */
@@ -1221,7 +1382,9 @@ kbd {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .studio {
+  .studio,
+  .feature-grid,
+  .steps-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1240,11 +1403,16 @@ kbd {
   }
 
   .main {
-    padding: 12px 14px 32px;
+    padding: 10px 14px 28px;
+  }
+
+  .hero-fold {
+    min-height: calc(100dvh - 90px);
+    gap: 18px;
   }
 
   .drop-card {
-    padding: 36px 20px;
+    padding: 30px 18px;
   }
 
   .photo-grid {
