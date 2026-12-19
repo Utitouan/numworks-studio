@@ -31,12 +31,14 @@
     // Result state
     lastBlobUrl: null,
     lastInstallUrl: null,
+    buildAbortController: null,
   };
 
   const $ = (id) => document.getElementById(id);
 
   const els = {
     modeBadge: $("modeBadge"),
+    usbDetectBtn: $("usbDetectBtn"),
     toggleEngineBtn: $("toggleEngineBtn"),
     themeToggleBtn: $("themeToggleBtn"),
     globalDropOverlay: $("globalDropOverlay"),
@@ -89,6 +91,8 @@
     videoGrayscale: $("videoGrayscale"),
     subtitlesList: $("subtitlesList"),
     addSubtitleBtn: $("addSubtitleBtn"),
+    importSrtBtn: $("importSrtBtn"),
+    srtInput: $("srtInput"),
 
     galleryInput: $("galleryInput"),
     galleryCountChip: $("galleryCountChip"),
@@ -101,6 +105,7 @@
     galleryQuality: $("galleryQuality"),
     gallerySlideshow: $("gallerySlideshow"),
     galleryShowHud: $("galleryShowHud"),
+    galleryBurstMode: $("galleryBurstMode"),
 
     appNameInput: $("appNameInput"),
     iconCanvas: $("iconCanvas"),
@@ -110,6 +115,7 @@
     iconRounded: $("iconRounded"),
 
     buildBtn: $("buildBtn"),
+    cancelBuildBtn: $("cancelBuildBtn"),
     progressWrap: $("progressWrap"),
     progressFill: $("progressFill"),
     progressText: $("progressText"),
@@ -284,10 +290,10 @@
 
     if (isVideo) {
       els.shortcutsHint.innerHTML =
-        "<kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>Back</kbd> Quitter";
+        "<kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter";
     } else {
       els.shortcutsHint.innerHTML =
-        "<kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>OK</kbd> Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter";
+        "<kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>+</kbd><kbd>-</kbd> Zoom ×2 · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter";
     }
 
     if (els.videoSettingsBody) els.videoSettingsBody.classList.toggle("hidden", !isVideo);
@@ -313,7 +319,8 @@
         : els.galleryFitMode.value !== "contain" ||
           els.galleryQuality.value !== "auto" ||
           els.gallerySlideshow.value !== "3" ||
-          !els.galleryShowHud.checked;
+          !els.galleryShowHud.checked ||
+          Boolean(els.galleryBurstMode && els.galleryBurstMode.checked);
     els.settingsStateBadge.textContent = isCustom ? "Personnalisé" : "Auto";
     els.settingsStateBadge.classList.toggle("is-custom", isCustom);
   }
@@ -873,6 +880,72 @@
     updateSettingsBadge();
   });
 
+  function parseTimestampSec(raw) {
+    const clean = raw.trim().replace(",", ".");
+    const parts = clean.split(":").map(Number);
+    if (parts.some((n) => Number.isNaN(n))) return null;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return null;
+  }
+
+  function parseSrtOrVtt(text, trimStartSec, clipDurSec) {
+    const blocks = text.replace(/\r\n/g, "\n").split(/\n\s*\n/);
+    const out = [];
+    for (const block of blocks) {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      const timeIdx = lines.findIndex((l) => l.includes("-->"));
+      if (timeIdx === -1) continue;
+      const [rawStart, rawEnd] = lines[timeIdx].split("-->").map((s) => s.trim().split(/\s+/)[0]);
+      const absStart = parseTimestampSec(rawStart);
+      const absEnd = parseTimestampSec(rawEnd);
+      if (absStart === null || absEnd === null || absEnd <= absStart) continue;
+      const relStart = absStart - trimStartSec;
+      const relEnd = absEnd - trimStartSec;
+      if (relEnd <= 0 || relStart >= clipDurSec) continue;
+      const body = lines
+        .slice(timeIdx + 1)
+        .join(" ")
+        .replace(/<[^>]+>/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!body) continue;
+      out.push({
+        start: Number(Math.max(0, relStart).toFixed(1)),
+        end: Number(Math.min(clipDurSec, relEnd).toFixed(1)),
+        text: body.slice(0, 42),
+      });
+    }
+    return out;
+  }
+
+  if (els.importSrtBtn && els.srtInput) {
+    els.importSrtBtn.addEventListener("click", () => {
+      els.srtInput.value = "";
+      els.srtInput.click();
+    });
+    els.srtInput.addEventListener("change", async () => {
+      const file = els.srtInput.files && els.srtInput.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const { start, dur } = getTrimBounds();
+        const parsed = parseSrtOrVtt(text, start, dur);
+        if (!parsed.length) {
+          showError("Aucun sous-titre trouvé dans cet extrait (vérifiez le découpage).");
+          return;
+        }
+        hideResultAndError();
+        state.subtitles = parsed;
+        renderSubtitles();
+        renderVideoStage(true);
+        updateSettingsBadge();
+      } catch (_) {
+        showError("Impossible de lire ce fichier de sous-titres.");
+      }
+    });
+  }
+
   // --- Gallery Handling ---
   function handlePhotoFiles(fileList) {
     const added = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
@@ -889,6 +962,7 @@
         url,
         imgEl,
         caption: "",
+        rotation: 0,
       });
     }
 
@@ -923,6 +997,9 @@
   els.galleryFitMode.addEventListener("change", updateSettingsBadge);
   els.gallerySlideshow.addEventListener("change", updateSettingsBadge);
   els.galleryShowHud.addEventListener("change", updateSettingsBadge);
+  if (els.galleryBurstMode) {
+    els.galleryBurstMode.addEventListener("change", updateSettingsBadge);
+  }
 
   function updateGalleryHint() {
     els.galleryEstimateHint.textContent = state.photos.length
@@ -937,13 +1014,16 @@
     syncWorkspaceVisibility();
     updateGalleryHint();
 
+    let draggedPhotoIdx = null;
     els.photoGrid.innerHTML = "";
     state.photos.forEach((photo, idx) => {
       const card = document.createElement("div");
       card.className = "photo-card";
+      card.draggable = true;
+      const rot = photo.rotation || 0;
       card.innerHTML = `
         <div class="photo-thumb-wrap">
-          <img src="${photo.url}" alt="Photo ${idx + 1}" />
+          <img src="${photo.url}" alt="Photo ${idx + 1}" style="transform:rotate(${rot}deg)" />
           <span class="photo-idx">#${idx + 1}</span>
         </div>
         <div class="photo-card-body">
@@ -952,6 +1032,7 @@
             <div>
               <button type="button" class="btn-mini move-left" title="Reculer" ${idx === 0 ? "disabled" : ""}>←</button>
               <button type="button" class="btn-mini move-right" title="Avancer" ${idx === count - 1 ? "disabled" : ""}>→</button>
+              <button type="button" class="btn-mini rot-photo" title="Pivoter 90°">↻</button>
             </div>
             <div>
               <button type="button" class="btn-mini set-icon" title="Définir comme icône">Icône</button>
@@ -960,6 +1041,39 @@
           </div>
         </div>
       `;
+
+      card.addEventListener("dragstart", (e) => {
+        if (e.target && e.target.tagName === "INPUT") {
+          e.preventDefault();
+          return;
+        }
+        draggedPhotoIdx = idx;
+        card.classList.add("is-dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
+        }
+      });
+      card.addEventListener("dragend", () => {
+        draggedPhotoIdx = null;
+        card.classList.remove("is-dragging");
+      });
+      card.addEventListener("dragover", (e) => {
+        if (draggedPhotoIdx === null || draggedPhotoIdx === idx) return;
+        e.preventDefault();
+        card.classList.add("is-drag-target");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("is-drag-target"));
+      card.addEventListener("drop", (e) => {
+        if (draggedPhotoIdx === null || draggedPhotoIdx === idx) return;
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove("is-drag-target");
+        const moved = state.photos.splice(draggedPhotoIdx, 1)[0];
+        state.photos.splice(idx, 0, moved);
+        draggedPhotoIdx = null;
+        renderPhotoGrid();
+      });
 
       const capInput = card.querySelector(".photo-caption-input");
       capInput.addEventListener("input", () => { photo.caption = capInput.value; });
@@ -973,6 +1087,11 @@
       card.querySelector(".move-right").addEventListener("click", () => {
         if (idx >= state.photos.length - 1) return;
         [state.photos[idx + 1], state.photos[idx]] = [state.photos[idx], state.photos[idx + 1]];
+        renderPhotoGrid();
+      });
+
+      card.querySelector(".rot-photo").addEventListener("click", () => {
+        photo.rotation = ((photo.rotation || 0) + 90) % 360;
         renderPhotoGrid();
       });
 
@@ -1071,26 +1190,39 @@
   async function runBuild() {
     if (state.building) return;
     state.building = true;
+    state.buildAbortController = typeof AbortController !== "undefined" ? new AbortController() : null;
     hideResultAndError();
     updateBuildButton();
 
     try {
       const appName = els.appNameInput.value.trim() || (state.mode === "gallery" ? "Galerie" : "Ma Video");
+      const signal = state.buildAbortController ? state.buildAbortController.signal : null;
       if (state.hasLocalServer && !state.useStaticEngine) {
-        await runLocalBuild(appName);
+        await runLocalBuild(appName, signal);
       } else {
-        await runStaticBuild(appName);
+        await runStaticBuild(appName, signal);
       }
     } catch (err) {
-      showError(err && err.message ? err.message : "Erreur pendant la génération.");
+      if (!err || err.name !== "AbortError") {
+        showError(err && err.message ? err.message : "Erreur pendant la génération.");
+      }
     } finally {
       state.building = false;
+      state.buildAbortController = null;
       els.progressWrap.classList.add("hidden");
       updateBuildButton();
     }
   }
 
-  async function runLocalBuild(appName) {
+  if (els.cancelBuildBtn) {
+    els.cancelBuildBtn.addEventListener("click", () => {
+      if (state.buildAbortController) {
+        state.buildAbortController.abort();
+      }
+    });
+  }
+
+  async function runLocalBuild(appName, signal) {
     const fd = new FormData();
     fd.append("appName", appName);
     fd.append("iconRounded", els.iconRounded.checked ? "1" : "0");
@@ -1134,7 +1266,7 @@
       setProgress(35, `Optimisation de ${state.photos.length} photo(s) & compilation ARM…`);
     }
 
-    const resp = await fetch(endpoint, { method: "POST", body: fd });
+    const resp = await fetch(endpoint, { method: "POST", body: fd, signal: signal || undefined });
     const data = await resp.json();
     if (!resp.ok || !data.ok) {
       throw new Error(data.error || "Échec de compilation côté serveur.");
@@ -1148,7 +1280,7 @@
     });
   }
 
-  async function runStaticBuild(appName) {
+  async function runStaticBuild(appName, signal) {
     const iconRgba = getIconRgba55x56();
     let res;
     if (state.mode === "video") {
@@ -1166,6 +1298,7 @@
         fitMode: els.videoFitMode.value,
         loop: els.videoLoop.checked,
         subtitles: state.subtitles.filter((s) => s.text && s.text.trim()),
+        signal,
         onProgress: setProgress,
       });
     } else {
@@ -1177,6 +1310,8 @@
         quality: els.galleryQuality.value,
         slideshowSec: Number(els.gallerySlideshow.value) || 3,
         showHud: els.galleryShowHud.checked,
+        burstMode: Boolean(els.galleryBurstMode && els.galleryBurstMode.checked),
+        signal,
         onProgress: setProgress,
       });
     }
@@ -1308,8 +1443,58 @@
     });
   }
 
+  // --- Safe WebUSB NumWorks Detection (VID 0x0483 / PID 0xa291) ---
+  function initWebUsbDetection() {
+    if (!els.usbDetectBtn || !navigator.usb) return;
+    els.usbDetectBtn.classList.remove("hidden");
+
+    const isNumWorks = (d) => d && d.vendorId === 0x0483 && (d.productId === 0xa291 || d.productId === 0xdf11);
+
+    const refreshUsb = async () => {
+      try {
+        const devices = await navigator.usb.getDevices();
+        const found = devices.find(isNumWorks);
+        els.usbDetectBtn.textContent = found ? "NumWorks USB ✓" : "USB";
+        els.usbDetectBtn.classList.toggle("is-usb-ok", Boolean(found));
+      } catch (_) {
+        // Ignore restricted WebUSB contexts
+      }
+    };
+
+    els.usbDetectBtn.addEventListener("click", async () => {
+      try {
+        await navigator.usb.requestDevice({
+          filters: [
+            { vendorId: 0x0483, productId: 0xa291 },
+            { vendorId: 0x0483, productId: 0xdf11 },
+          ],
+        });
+        await refreshUsb();
+      } catch (_) {
+        // User cancelled device picker
+      }
+    });
+
+    if (typeof navigator.usb.addEventListener === "function") {
+      navigator.usb.addEventListener("connect", refreshUsb);
+      navigator.usb.addEventListener("disconnect", refreshUsb);
+    }
+    refreshUsb();
+  }
+
+  // --- Offline PWA Service Worker ---
+  function initServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+      return;
+    }
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
   // Init
   initTheme();
+  initWebUsbDetection();
+  initServiceWorker();
   setMode("video");
   renderIconPreview();
   syncTrimVisuals();

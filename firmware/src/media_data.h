@@ -19,6 +19,8 @@
 #define FRAME_LEN_MASK        0x00FFFFFFu
 #define FRAME_FLAG_KEYFRAME   (1u << 24) /* 1 = full frame (I-frame), 0 = tile-delta (P-frame) */
 #define FRAME_FLAG_SHARED_HDR (1u << 25) /* 1 = uses shared SOI+DQT+DHT tables + dynamic SOF0/SOS */
+#define FRAME_REPEAT_SHIFT    26u        /* bits 26..31 = extra frame ticks to hold (0..63 -> 1..64 ticks) */
+#define FRAME_REPEAT_MASK     0xFC000000u
 
 typedef struct {
   uint32_t offset;           /* Byte offset from video_frames_bin to frame payload */

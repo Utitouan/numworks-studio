@@ -9,6 +9,7 @@
   <meta property="og:description" content="Glissez une vidéo ou des photos, obtenez un fichier .nwa pour NumWorks." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23212121'/%3E%3Cpolygon points='25,19 25,45 46,32' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.json" />
   <title>NumWorks Studio</title>
   <script>
     (function () {
@@ -21,7 +22,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <div id="globalDropOverlay" class="drop-overlay hidden" aria-hidden="true">
@@ -37,6 +38,7 @@
 
       <div class="topbar-right">
         <span id="modeBadge" class="status-pill">Détection…</span>
+        <button id="usbDetectBtn" class="pill-btn sm hidden" type="button" title="Détecter une NumWorks branchée en USB">USB</button>
         <button id="toggleEngineBtn" class="pill-btn sm hidden" type="button">Navigateur</button>
         <a class="pill-btn sm" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
           my.numworks.com ↗
@@ -258,7 +260,10 @@
           <!-- Progress -->
           <div id="progressWrap" class="progress-block hidden" aria-live="polite">
             <div class="bar-track"><div id="progressFill" class="bar-fill is-animated"></div></div>
-            <p id="progressText" class="muted small">Préparation…</p>
+            <div class="progress-foot">
+              <p id="progressText" class="muted small">Préparation…</p>
+              <button id="cancelBuildBtn" class="text-btn danger-text" type="button">Annuler</button>
+            </div>
           </div>
 
           <!-- Error -->
@@ -370,7 +375,11 @@
                 </summary>
                 <div class="sub-body">
                   <div id="subtitlesList" class="subtitles-list"></div>
-                  <button id="addSubtitleBtn" class="pill-btn xs" type="button">+ Ajouter</button>
+                  <div class="sub-actions">
+                    <button id="addSubtitleBtn" class="pill-btn xs" type="button">+ Ajouter</button>
+                    <button id="importSrtBtn" class="pill-btn xs" type="button">Importer .srt / .vtt</button>
+                    <input id="srtInput" type="file" accept=".srt,.vtt,text/plain" hidden />
+                  </div>
                 </div>
               </details>
             </div>
@@ -410,20 +419,24 @@
                   <input id="galleryShowHud" type="checkbox" checked />
                   <span>Compteur &amp; légende</span>
                 </label>
+                <label class="check-label" title="Compression P-frame inter-photos pour rafales et timelapses">
+                  <input id="galleryBurstMode" type="checkbox" />
+                  <span>Mode Burst (rafales)</span>
+                </label>
               </div>
             </div>
           </details>
 
           <p id="shortcutsHint" class="shortcuts muted small">
-            <kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>Back</kbd> Quitter
+            <kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter
           </p>
         </div>
       </aside>
     </section>
   </main>
 
-  <script src="jpeg-huff-opt.js?v=5"></script>
-  <script src="nwa-builder.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="jpeg-huff-opt.js?v=6"></script>
+  <script src="nwa-builder.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -1,0 +1,18 @@
+{
+  "name": "NumWorks Studio",
+  "short_name": "NumWorks Studio",
+  "description": "Convertissez vos vidéos et galeries photos en applications .nwa pour calculatrice NumWorks, 100 % hors-ligne.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#212121",
+  "theme_color": "#212121",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23212121'/%3E%3Cpolygon points='196,144 196,368 372,256' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

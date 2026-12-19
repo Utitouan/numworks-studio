@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy to GitHub Pages
+    name: Build template.nwa & Deploy Pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -24,6 +24,44 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Cache ARM GCC
+        uses: actions/cache@v4
+        id: arm-gcc-cache
+        with:
+          path: ~/.local/arm-none-eabi-13.2.rel1
+          key: arm-none-eabi-13.2.rel1-linux-x64
+
+      - name: Install ARM GCC
+        if: steps.arm-gcc-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/arm-none-eabi-13.2.rel1"
+          curl -fsSL "https://developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-arm-none-eabi.tar.xz" -o "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+          tar -xJf "$RUNNER_TEMP/arm-gnu-toolchain.tar.xz" -C "$HOME/.local/arm-none-eabi-13.2.rel1" --strip-components=1
+
+      - name: Add ARM GCC to PATH
+        run: echo "$HOME/.local/arm-none-eabi-13.2.rel1/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: firmware/package-lock.json
+
+      - name: Install firmware deps & rebuild template.nwa
+        run: |
+          cd firmware && npm ci
+          cd ..
+          make -C firmware build BUILD_DIR=output
+          cp firmware/output/app.nwa docs/assets/template.nwa
+
+      - name: Stamp automatic cache-busting version
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          sed -i -E "s/\?v=[A-Za-z0-9_-]+/?v=${SHORT_SHA}/g" docs/index.html
+          sed -i -E "s/numworks-studio-[A-Za-z0-9_-]+/numworks-studio-${SHORT_SHA}/g" docs/sw.js
+          echo "Stamped cache version: ${SHORT_SHA}"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -55,6 +55,7 @@ jobs:
           node --check docs/app.js
           node --check docs/nwa-builder.js
           node --check docs/jpeg-huff-opt.js
+          node --check docs/sw.js
 
   build-firmware:
     name: Build Firmware (ARM)
@@ -100,6 +101,12 @@ jobs:
           ls -la firmware/output/app.nwa
           ./firmware/node_modules/.bin/nwlink nwa-bin firmware/output/app.nwa /tmp/check.bin
           echo "Flash sectors: $(( $(stat -c%s /tmp/check.bin) / 65536 * 64 )) KB"
+
+      - name: Test static JS builder (docs/nwa-builder.js)
+        run: |
+          node scripts/test_static_builder.mjs firmware/output/app.nwa /tmp/test_static.nwa
+          ./firmware/node_modules/.bin/nwlink nwa-bin /tmp/test_static.nwa /tmp/test_static.bin
+          echo "Static .nwa OK: $(stat -c%s /tmp/test_static.bin) bytes"
 
   test-server:
     name: Test Server (Smoke)

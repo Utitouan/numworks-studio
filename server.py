@@ -58,6 +58,8 @@ MEDIA_FLAG_SCALE_4_3 = 1 << 4
 FRAME_LEN_MASK = 0x00FFFFFF
 FRAME_FLAG_KEYFRAME = 1 << 24
 FRAME_FLAG_SHARED_HDR = 1 << 25
+FRAME_REPEAT_SHIFT = 26
+FRAME_REPEAT_MAX = 63
 
 BUILD_REGISTRY = {}
 BUILD_LOCK = threading.Lock()
@@ -710,10 +712,19 @@ def encode_video_stream(
                     changed_indices = (ys * cols + xs).tolist()
 
         if is_exact_skip:
-            entries.append(
-                {"data": b"", "flags": FRAME_FLAG_SHARED_HDR, "caption": cap}
-            )
-            running_bytes += 12
+            can_merge = False
+            if entries and entries[-1]["caption"] == cap:
+                rep = (entries[-1]["flags"] >> FRAME_REPEAT_SHIFT) & FRAME_REPEAT_MAX
+                if rep < FRAME_REPEAT_MAX:
+                    entries[-1]["flags"] = (entries[-1]["flags"] & 0x03FFFFFF) | (
+                        (rep + 1) << FRAME_REPEAT_SHIFT
+                    )
+                    can_merge = True
+            if not can_merge:
+                entries.append(
+                    {"data": b"", "flags": FRAME_FLAG_SHARED_HDR, "caption": cap}
+                )
+                running_bytes += 12
             skip_count += 1
         elif is_kf:
             jb = encode_jpeg(im, quality, optimize=False)

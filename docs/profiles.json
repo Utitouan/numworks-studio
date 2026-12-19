@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "flashLimitKb": 2496,
+  "profiles": {
+    "mjpeg": {
+      "resMode": "320x240",
+      "usePframes": false,
+      "diffThresh": 0,
+      "kfMultiplier": 2,
+      "kfMin": 24,
+      "fpsLadder": [
+        [22, 15],
+        [34, 14],
+        [9999, 12]
+      ]
+    },
+    "hd": {
+      "resMode": "320x240",
+      "usePframes": true,
+      "diffThresh": 2.6,
+      "kfMultiplier": 2,
+      "kfMin": 24,
+      "fpsLadder": [
+        [26, 15],
+        [42, 14],
+        [9999, 12]
+      ]
+    },
+    "cinema": {
+      "resMode": "240x180",
+      "usePframes": false,
+      "diffThresh": 0,
+      "kfMultiplier": 2,
+      "kfMin": 24,
+      "fpsLadder": [
+        [42, 16],
+        [68, 14],
+        [105, 12],
+        [9999, 10]
+      ]
+    },
+    "balanced": {
+      "resMode": "160x120",
+      "usePframes": true,
+      "diffThresh": 2.6,
+      "kfMultiplier": 2,
+      "kfMin": 28,
+      "fpsLadder": [
+        [60, 18],
+        [110, 15],
+        [170, 12],
+        [9999, 10]
+      ]
+    },
+    "max": {
+      "resMode": "160x120",
+      "usePframes": true,
+      "diffThresh": 3.2,
+      "kfMultiplier": 3,
+      "kfMin": 36,
+      "fpsLadder": [
+        [140, 14],
+        [220, 12],
+        [9999, 10]
+      ]
+    }
+  },
+  "autoLadder": [
+    { "maxDur": 35, "resMode": "320x240", "usePframes": true, "diffThresh": 2.6, "kfInterval": 30, "fps": 15 },
+    { "maxDur": 85, "resMode": "240x180", "usePframes": false, "diffThresh": 0, "kfInterval": 28, "fps": 14 },
+    { "maxDur": 170, "resMode": "160x120", "usePframes": true, "diffThresh": 2.6, "kfInterval": 30, "fps": 15 },
+    { "maxDur": 9999, "resMode": "160x120", "usePframes": true, "diffThresh": 3.0, "kfInterval": 36, "fps": 10 }
+  ]
+}

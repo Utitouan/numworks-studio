@@ -24,8 +24,68 @@
   const FRAME_LEN_MASK = 0x00ffffff;
   const FRAME_FLAG_KEYFRAME = 1 << 24;
   const FRAME_FLAG_SHARED_HDR = 1 << 25;
+  const FRAME_REPEAT_SHIFT = 26;
+  const FRAME_REPEAT_MAX = 63;
 
   const FLASH_LIMIT_KB = 2496;
+
+  function checkAborted(signal) {
+    if (signal && signal.aborted) {
+      const err = new Error("Génération annulée.");
+      err.name = "AbortError";
+      throw err;
+    }
+  }
+
+  function yieldToUi() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  /**
+   * Subtle temporal noise gate: blends sub-threshold pixel jitter (|cur - ref| <= 4)
+   * towards refRgba to reduce false P-frame tiles and JPEG entropy without blurring motion.
+   */
+  function applyTemporalDenoise(curRgba, refRgba) {
+    if (!refRgba || curRgba.length !== refRgba.length) return false;
+    let touched = false;
+    for (let i = 0; i < curRgba.length; i += 4) {
+      const dr = curRgba[i] - refRgba[i];
+      const dg = curRgba[i + 1] - refRgba[i + 1];
+      const db = curRgba[i + 2] - refRgba[i + 2];
+      if (dr >= -4 && dr <= 4 && dg >= -4 && dg <= 4 && db >= -4 && db <= 4 && (dr || dg || db)) {
+        curRgba[i] = (curRgba[i] + refRgba[i] * 3 + 2) >> 2;
+        curRgba[i + 1] = (curRgba[i + 1] + refRgba[i + 1] * 3 + 2) >> 2;
+        curRgba[i + 2] = (curRgba[i + 2] + refRgba[i + 2] * 3 + 2) >> 2;
+        touched = true;
+      }
+    }
+    return touched;
+  }
+
+  /**
+   * Coalesce an identical skipped frame into the previous frame's VFR repeat bits (bits 26..31)
+   * when captions match and repeat < 63, saving 12 bytes per duplicate tick.
+   */
+  function pushSkipOrCoalesce(entries, cap) {
+    if (entries.length > 0) {
+      const prev = entries[entries.length - 1];
+      const curRep = (prev.flags >>> FRAME_REPEAT_SHIFT) & FRAME_REPEAT_MAX;
+      if ((prev.caption || "") === (cap || "") && curRep < FRAME_REPEAT_MAX) {
+        prev.flags = ((prev.flags & 0x03ffffff) | ((curRep + 1) << FRAME_REPEAT_SHIFT)) >>> 0;
+        return true;
+      }
+    }
+    entries.push({ data: new Uint8Array(0), flags: FRAME_FLAG_SHARED_HDR, caption: cap });
+    return false;
+  }
+
+  function countTotalTicks(entries) {
+    let ticks = 0;
+    for (let i = 0; i < entries.length; i++) {
+      ticks += ((entries[i].flags >>> FRAME_REPEAT_SHIFT) & FRAME_REPEAT_MAX) + 1;
+    }
+    return ticks;
+  }
 
   function sanitizeAscii(text, maxLen, fallback) {
     if (!text) return fallback || "";
@@ -408,29 +468,39 @@
     return out;
   }
 
-  function drawFitted(ctx, source, srcW, srcH, dstW, dstH, fitMode, grayscale) {
+  function drawFitted(ctx, source, srcW, srcH, dstW, dstH, fitMode, grayscale, rotationDeg) {
+    const rot = ((Number(rotationDeg) || 0) % 360 + 360) % 360;
+    const swapped = rot === 90 || rot === 270;
+    const effW = swapped ? srcH : srcW;
+    const effH = swapped ? srcW : srcH;
+
+    ctx.save();
     ctx.filter = grayscale ? "grayscale(100%)" : "none";
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, dstW, dstH);
     const targetRatio = dstW / dstH;
-    const srcRatio = srcW / srcH;
+    const srcRatio = effW / effH;
 
-    let dx = 0, dy = 0, dw = dstW, dh = dstH;
+    let dw = dstW, dh = dstH;
     if (fitMode === "contain") {
       if (srcRatio > targetRatio) {
-        dw = dstW; dh = Math.round(dstW / srcRatio); dy = Math.floor((dstH - dh) / 2);
+        dw = dstW; dh = Math.round(dstW / srcRatio);
       } else {
-        dh = dstH; dw = Math.round(dstH * srcRatio); dx = Math.floor((dstW - dw) / 2);
+        dh = dstH; dw = Math.round(dstH * srcRatio);
       }
     } else {
       if (srcRatio > targetRatio) {
-        dh = dstH; dw = Math.round(dstH * srcRatio); dx = Math.floor((dstW - dw) / 2);
+        dh = dstH; dw = Math.round(dstH * srcRatio);
       } else {
-        dw = dstW; dh = Math.round(dstW / srcRatio); dy = Math.floor((dstH - dh) / 2);
+        dw = dstW; dh = Math.round(dstW / srcRatio);
       }
     }
-    ctx.drawImage(source, dx, dy, dw, dh);
-    ctx.filter = "none";
+    ctx.translate(dstW / 2, dstH / 2);
+    if (rot) ctx.rotate((rot * Math.PI) / 180);
+    const drawW = swapped ? dh : dw;
+    const drawH = swapped ? dw : dh;
+    ctx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
   }
 
   function canvasToJpegBytes(canvas, quality) {
@@ -461,9 +531,58 @@
     });
   }
 
-  function resolveProfileClient(compMode, reqDur, fpsRaw) {
+  let loadedProfilesConfig = null;
+  async function loadProfilesConfig(url) {
+    if (loadedProfilesConfig) return loadedProfilesConfig;
+    try {
+      if (typeof fetch === "function") {
+        const resp = await fetch(url || "profiles.json");
+        if (resp.ok) {
+          loadedProfilesConfig = await resp.json();
+          return loadedProfilesConfig;
+        }
+      }
+    } catch (_) {
+      // Fallback to built-in profile definitions
+    }
+    return null;
+  }
+
+  function pickLadderFps(ladder, reqDur) {
+    for (let i = 0; i < ladder.length; i++) {
+      if (reqDur <= ladder[i][0]) return ladder[i][1];
+    }
+    return ladder[ladder.length - 1][1];
+  }
+
+  function resolveProfileClient(compMode, reqDur, fpsRaw, cfg) {
     compMode = (compMode || "auto").toLowerCase();
     const fpsAuto = !fpsRaw || fpsRaw === "auto";
+    if (cfg && cfg.profiles && cfg.profiles[compMode]) {
+      const p = cfg.profiles[compMode];
+      const fps = fpsAuto ? pickLadderFps(p.fpsLadder, reqDur) : Math.max(5, Math.min(24, Number(fpsRaw)));
+      return {
+        resMode: p.resMode,
+        usePframes: Boolean(p.usePframes),
+        diffThresh: p.diffThresh,
+        kfInterval: Math.max(p.kfMin || 24, fps * (p.kfMultiplier || 2)),
+        fps,
+      };
+    }
+    if (compMode === "auto" && fpsAuto && cfg && Array.isArray(cfg.autoLadder)) {
+      for (let i = 0; i < cfg.autoLadder.length; i++) {
+        const tier = cfg.autoLadder[i];
+        if (reqDur <= tier.maxDur) {
+          return {
+            resMode: tier.resMode,
+            usePframes: Boolean(tier.usePframes),
+            diffThresh: tier.diffThresh,
+            kfInterval: tier.kfInterval,
+            fps: tier.fps,
+          };
+        }
+      }
+    }
     if (compMode === "mjpeg") {
       const fps = fpsAuto ? (reqDur <= 22 ? 15 : reqDur <= 34 ? 14 : 12) : Number(fpsRaw);
       return { resMode: "320x240", usePframes: false, diffThresh: 0, kfInterval: Math.max(24, fps * 2), fps };
@@ -538,7 +657,10 @@
       let reqDur = opts.duration > 0 ? opts.duration : Math.max(0.5, totalDur - startSec);
       reqDur = Math.min(reqDur, Math.max(0.5, totalDur - startSec), 300);
 
-      const prof = resolveProfileClient(opts.compressionMode, reqDur, opts.fps);
+      const cfg = await loadProfilesConfig(opts.profilesUrl);
+      const prof = resolveProfileClient(opts.compressionMode, reqDur, opts.fps, cfg);
+      const signal = opts.signal || null;
+      checkAborted(signal);
       const fps = prof.fps;
       const [encW, encH] = prof.resMode.split("x").map(Number);
       const effectivePframes = Boolean(prof.usePframes && encH !== 180);
@@ -565,6 +687,7 @@
         const sampleCount = Math.min(8, frameCountTarget);
         const samples = [];
         for (let i = 0; i < sampleCount; i++) {
+          checkAborted(signal);
           const t = startSec + ((i + 0.5) / sampleCount) * reqDur;
           await seekVideo(video, t);
           const snap = document.createElement("canvas");
@@ -608,13 +731,19 @@
       let truncated = false;
       let kfCount = 0;
       let changedTilesSum = 0;
+      let vfrCoalesced = 0;
       let prevCap = "";
 
       for (let i = 0; i < frameCountTarget; i++) {
+        checkAborted(signal);
         const relT = i / fps;
         await seekVideo(video, startSec + relT);
         drawFitted(ctx, video, video.videoWidth, video.videoHeight, encW, encH, opts.fitMode || "cover", Boolean(opts.grayscale));
-        const curRgba = ctx.getImageData(0, 0, encW, encH).data;
+        const imgData = ctx.getImageData(0, 0, encW, encH);
+        const curRgba = imgData.data;
+        if (refRgba && opts.denoise !== false && applyTemporalDenoise(curRgba, refRgba)) {
+          ctx.putImageData(imgData, 0, 0);
+        }
 
         let cap = "";
         for (const sub of subtitles) {
@@ -716,8 +845,11 @@
         }
 
         if (isExactSkip) {
-          entries.push({ data: new Uint8Array(0), flags: FRAME_FLAG_SHARED_HDR, caption: cap });
-          running += 12;
+          if (pushSkipOrCoalesce(entries, cap)) {
+            vfrCoalesced++;
+          } else {
+            running += 12;
+          }
         } else if (isKf) {
           const jb = await canvasToJpegBytes(canvas, chosenQ);
           const parsed = splitJpegTablesAndEntropy(jb);
@@ -748,8 +880,11 @@
           changedTilesSum += nChg;
 
           if (nChg === 0) {
-            entries.push({ data: new Uint8Array(0), flags: FRAME_FLAG_SHARED_HDR, caption: cap });
-            running += 12;
+            if (pushSkipOrCoalesce(entries, cap)) {
+              vfrCoalesced++;
+            } else {
+              running += 12;
+            }
           } else {
             const pCols = Math.min(nChg, cols);
             const pRows = Math.ceil(nChg / pCols);
@@ -817,8 +952,10 @@
         if (i % 4 === 0 || i === frameCountTarget - 1) {
           const pct = 10 + Math.round(((i + 1) / frameCountTarget) * 80);
           onProgress(pct, `Compression image ${i + 1}/${frameCountTarget} (${encW}×${encH}, Q${chosenQ})…`);
+          await yieldToUi();
         }
       }
+      checkAborted(signal);
 
       // Lossless video-wide optimal shared Huffman optimization in browser!
       let huffSavedBytes = 0;
@@ -886,6 +1023,7 @@
         throw new Error(`Mémoire flash dépassée (${flashSectorsKb} Ko > ${FLASH_LIMIT_KB} Ko).`);
       }
 
+      const totalTicks = countTotalTicks(entries);
       const resSuffix = encW === 160 ? " (×2 lissé)" : (encW === 240 ? " (×4/3 lissé)" : "");
       onProgress(100, "Terminé !");
       return {
@@ -894,16 +1032,18 @@
         stats: {
           mode: "video",
           appName: sanitizeAscii(opts.appName || "Ma Video", 28, "Ma Video"),
-          frames: entries.length,
+          frames: totalTicks,
+          storedEntries: entries.length,
+          vfrCoalesced,
           fps,
-          durationSec: Math.round((entries.length / fps) * 100) / 100,
+          durationSec: Math.round((totalTicks / fps) * 100) / 100,
           quality: chosenQ,
           resolution: `${encW}x${encH}${resSuffix}`,
-          codec: effectivePframes ? "NWM2 Delta propre + DHT" : "NWM2 Images complètes + DHT",
+          codec: effectivePframes ? "NWM2+ Delta + VFR + DHT" : "NWM2+ Complet + VFR + DHT",
           keyframes: kfCount,
           pframes: entries.length - kfCount,
-          avgChangedPct: Math.round((1000 * changedTilesSum) / Math.max(1, entries.length * nTiles)) / 10,
-          avgBytesPerFrame: Math.round(mediaBlob.length / Math.max(1, entries.length)),
+          avgChangedPct: Math.round((1000 * changedTilesSum) / Math.max(1, totalTicks * nTiles)) / 10,
+          avgBytesPerFrame: Math.round(mediaBlob.length / Math.max(1, totalTicks)),
           huffSavedKb: Math.round(huffSavedBytes / 102.4) / 10,
           truncated,
           nwaBytes: nwaBytes.length,
@@ -918,52 +1058,143 @@
   }
 
   /**
-   * Build a Photo Gallery .nwa completely client-side in the browser (NWM2).
+   * Build a Photo Gallery .nwa completely client-side in the browser (NWM2+).
+   * Supports shared-DHT + lossless Huffman optimization, per-photo rotation, and optional Burst P-frames.
    */
   async function buildGalleryNwaStatic(opts) {
     const onProgress = opts.onProgress || function () {};
+    const signal = opts.signal || null;
     const items = opts.photoItems || [];
     if (!items.length) throw new Error("Aucune photo sélectionnée.");
+    checkAborted(signal);
 
     const maxKb = Math.min(FLASH_LIMIT_KB, Math.max(256, opts.maxKb || 2496));
     const maxPayloadBytes = maxKb * 1024 - 28672;
+    const burstMode = Boolean(opts.burstMode);
 
     onProgress(10, "Préparation des photos 320×240…");
     const canvases = [];
+    const rgbas = [];
     for (let i = 0; i < items.length; i++) {
+      checkAborted(signal);
       const bitmap = await createImageBitmap(items[i].file);
       const c = document.createElement("canvas");
       c.width = 320;
       c.height = 240;
-      drawFitted(c.getContext("2d"), bitmap, bitmap.width, bitmap.height, 320, 240, opts.fitMode || "contain", false);
+      const cctx = c.getContext("2d", { willReadFrequently: burstMode });
+      drawFitted(cctx, bitmap, bitmap.width, bitmap.height, 320, 240, opts.fitMode || "contain", false, items[i].rotation || 0);
       bitmap.close();
       canvases.push(c);
-      onProgress(10 + Math.round(((i + 1) / items.length) * 35), `Redimensionnement ${i + 1}/${items.length}…`);
+      if (burstMode) rgbas.push(cctx.getImageData(0, 0, 320, 240).data);
+      onProgress(10 + Math.round(((i + 1) / items.length) * 32), `Redimensionnement ${i + 1}/${items.length}…`);
+      if (i % 4 === 0) await yieldToUi();
     }
 
+    const cols = 20, rows = 15, nTiles = 300, maskBytes = 38;
+    const atlasCanvas = burstMode ? document.createElement("canvas") : null;
+    const atlasCtx = burstMode ? atlasCanvas.getContext("2d") : null;
+
     async function encodeAll(q) {
-      const jpegs = [];
-      let total = 32 + 2048;
-      for (const c of canvases) {
-        const jb = await canvasToJpegBytes(c, q);
-        jpegs.push(jb);
-        total += 12 + ((jb.length + 3) & ~3);
+      let sharedTables = null;
+      const rawEntries = [];
+      let total = 32 + 640 + 2048;
+      let refRgba = null;
+
+      for (let i = 0; i < canvases.length; i++) {
+        checkAborted(signal);
+        const c = canvases[i];
+        let usedPframe = false;
+
+        if (burstMode && refRgba && sharedTables && i % 8 !== 0) {
+          const cur = rgbas[i];
+          const changed = [];
+          for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+              let sum = 0;
+              for (let y = r * 16; y < (r + 1) * 16; y++) {
+                const rowOff = (y * 320 + col * 16) * 4;
+                for (let x = 0; x < 16; x++) {
+                  const p = rowOff + x * 4;
+                  sum += Math.abs(cur[p] - refRgba[p]) + Math.abs(cur[p + 1] - refRgba[p + 1]) + Math.abs(cur[p + 2] - refRgba[p + 2]);
+                }
+              }
+              if (sum / (256 * 3) >= 2.8) changed.push(r * cols + col);
+            }
+          }
+          if (changed.length > 0 && changed.length <= Math.floor(nTiles * 0.45)) {
+            const pCols = Math.min(changed.length, cols);
+            const pRows = Math.ceil(changed.length / pCols);
+            const atlasW = pCols * 16;
+            const atlasH = pRows * 16;
+            atlasCanvas.width = atlasW;
+            atlasCanvas.height = atlasH;
+            atlasCtx.fillStyle = "#000000";
+            atlasCtx.fillRect(0, 0, atlasW, atlasH);
+            const mask = new Uint8Array(maskBytes);
+            for (let t = 0; t < changed.length; t++) {
+              const tidx = changed[t];
+              mask[tidx >> 3] |= 1 << (tidx & 7);
+              const tr = Math.floor(tidx / cols);
+              const tc = tidx % cols;
+              const ar = Math.floor(t / pCols);
+              const ac = t % pCols;
+              atlasCtx.drawImage(c, tc * 16, tr * 16, 16, 16, ac * 16, ar * 16, 16, 16);
+              for (let y = tr * 16; y < (tr + 1) * 16; y++) {
+                const sp = (y * 320 + tc * 16) * 4;
+                refRgba.set(cur.subarray(sp, sp + 64), sp);
+              }
+            }
+            const jb = await canvasToJpegBytes(atlasCanvas, q);
+            const parsed = splitJpegTablesAndEntropy(jb);
+            if (parsed && parsed.is420 && bytesEqual(sharedTables, parsed.tables)) {
+              const payload = new Uint8Array(4 + maskBytes + parsed.entropy.length);
+              payload[0] = atlasW & 0xff;
+              payload[1] = (atlasW >> 8) & 0xff;
+              payload[2] = atlasH & 0xff;
+              payload[3] = (atlasH >> 8) & 0xff;
+              payload.set(mask, 4);
+              payload.set(parsed.entropy, 4 + maskBytes);
+              rawEntries.push({ data: payload, flags: FRAME_FLAG_SHARED_HDR, caption: items[i].caption || "" });
+              total += 12 + ((payload.length + 3) & ~3);
+              usedPframe = true;
+            }
+          }
+        }
+
+        if (!usedPframe) {
+          const jb = await canvasToJpegBytes(c, q);
+          const parsed = splitJpegTablesAndEntropy(jb);
+          let payload = jb;
+          let fFlags = FRAME_FLAG_KEYFRAME;
+          if (parsed && parsed.is420) {
+            if (!sharedTables) sharedTables = parsed.tables;
+            if (bytesEqual(sharedTables, parsed.tables)) {
+              payload = parsed.entropy;
+              fFlags = FRAME_FLAG_KEYFRAME | FRAME_FLAG_SHARED_HDR;
+            }
+          }
+          rawEntries.push({ data: payload, flags: fFlags, caption: items[i].caption || "" });
+          total += 12 + ((payload.length + 3) & ~3);
+          if (burstMode) refRgba = new Uint8ClampedArray(rgbas[i]);
+        }
       }
-      return { jpegs, total };
+      return { rawEntries, sharedTables, total };
     }
 
     let chosenQ = opts.quality === "auto" || !opts.quality ? 82 : Math.max(25, Math.min(94, Number(opts.quality)));
     let encoded;
+    const huffFactor = global.JpegHuffOpt ? 0.88 : 1.0;
 
     if (opts.quality === "auto" || !opts.quality) {
-      onProgress(55, "Optimisation automatique de la qualité…");
+      onProgress(50, "Optimisation automatique de la qualité…");
       let lo = 28, hi = 92;
       chosenQ = lo;
       let best = null;
       while (lo <= hi) {
+        checkAborted(signal);
         const mid = (lo + hi) >> 1;
         const attempt = await encodeAll(mid);
-        if (attempt.total <= maxPayloadBytes) {
+        if (Math.ceil(attempt.total * huffFactor) <= maxPayloadBytes) {
           chosenQ = mid;
           best = attempt;
           lo = mid + 1;
@@ -976,28 +1207,73 @@
       encoded = await encodeAll(chosenQ);
     }
 
+    let sharedTables = encoded.sharedTables;
+    const rawBudget = global.JpegHuffOpt ? Math.floor(maxPayloadBytes * 1.2) : maxPayloadBytes;
     const entries = [];
-    let running = 32 + 2048;
+    let running = 32 + (sharedTables ? sharedTables.length : 0) + 2048;
     let truncated = false;
-    for (let i = 0; i < encoded.jpegs.length; i++) {
-      const jb = encoded.jpegs[i];
-      const need = 12 + ((jb.length + 3) & ~3);
-      if (running + need > maxPayloadBytes && entries.length > 0) {
+    for (let i = 0; i < encoded.rawEntries.length; i++) {
+      const ent = encoded.rawEntries[i];
+      const need = 12 + ((ent.data.length + 3) & ~3);
+      if (running + need > rawBudget && entries.length > 0) {
         truncated = true;
         break;
       }
-      entries.push({
-        data: jb,
-        flags: FRAME_FLAG_KEYFRAME,
-        caption: items[i].caption || "",
-      });
+      entries.push(ent);
       running += need;
     }
 
-    onProgress(90, "Assemblage du fichier .nwa…");
+    let huffSavedBytes = 0;
+    if (global.JpegHuffOpt && sharedTables && entries.length > 0) {
+      onProgress(84, "Optimisation Huffman sans perte…");
+      const meta = [];
+      const huffItems = [];
+      for (let idx = 0; idx < entries.length; idx++) {
+        const ent = entries[idx];
+        if (!(ent.flags & FRAME_FLAG_SHARED_HDR) || !ent.data || ent.data.length === 0) continue;
+        if (ent.flags & FRAME_FLAG_KEYFRAME) {
+          meta.push({ idx, kind: "kf", prefix: null });
+          huffItems.push({ w: 320, h: 240, entropy: ent.data });
+        } else if (ent.data.length > 4 + maskBytes) {
+          const aw = ent.data[0] | (ent.data[1] << 8);
+          const ah = ent.data[2] | (ent.data[3] << 8);
+          meta.push({ idx, kind: "pf", prefix: ent.data.subarray(0, 4 + maskBytes) });
+          huffItems.push({ w: aw, h: ah, entropy: ent.data.subarray(4 + maskBytes) });
+        }
+      }
+      if (huffItems.length > 0) {
+        const opt = global.JpegHuffOpt.optimizeSharedHuffman(sharedTables, huffItems);
+        if (opt) {
+          sharedTables = opt.sharedTables;
+          huffSavedBytes = opt.savedBytes;
+          for (let m = 0; m < meta.length; m++) {
+            const info = meta[m];
+            const newEnt = opt.entropies[m];
+            if (info.kind === "kf") {
+              entries[info.idx].data = newEnt;
+            } else {
+              const combined = new Uint8Array(info.prefix.length + newEnt.length);
+              combined.set(info.prefix, 0);
+              combined.set(newEnt, info.prefix.length);
+              entries[info.idx].data = combined;
+            }
+          }
+        }
+      }
+    }
+
+    checkAborted(signal);
+    onProgress(92, "Assemblage du fichier .nwa…");
     const flags = opts.showHud !== false ? MEDIA_FLAG_SHOW_HUD : 0;
     const slideMs = Math.max(1000, Math.round((opts.slideshowSec || 3) * 1000));
-    const mediaBlob = packNwm2Blob(MEDIA_MODE_GALLERY, slideMs, flags, null, entries);
+    let mediaBlob = packNwm2Blob(MEDIA_MODE_GALLERY, slideMs, flags, sharedTables, entries);
+    if (mediaBlob.length > maxPayloadBytes && entries.length > 1) {
+      truncated = true;
+      while (entries.length > 1 && mediaBlob.length > maxPayloadBytes) {
+        entries.pop();
+        mediaBlob = packNwm2Blob(MEDIA_MODE_GALLERY, slideMs, flags, sharedTables, entries);
+      }
+    }
     const iconNwi = opts.iconRgba ? rgbaToNwi(opts.iconRgba) : null;
     const templateBytes = await loadTemplateNwa(opts.templateUrl);
     const nwaBytes = patchNwaTemplate(templateBytes, {
@@ -1022,6 +1298,8 @@
         frames: entries.length,
         totalUploaded: items.length,
         quality: chosenQ,
+        huffSavedKb: Math.round(huffSavedBytes / 102.4) / 10,
+        burstMode,
         truncated,
         nwaBytes: nwaBytes.length,
         binBytes: approxBin,
@@ -1039,6 +1317,10 @@
     rgbaToNwi,
     packNwm2Blob,
     patchNwaTemplate,
+    pushSkipOrCoalesce,
+    countTotalTicks,
+    applyTemporalDenoise,
+    resolveProfileClient,
     buildVideoNwaStatic,
     buildGalleryNwaStatic,
     MEDIA_MODE_VIDEO,
@@ -1048,6 +1330,7 @@
     MEDIA_FLAG_SCALE_2X,
     FRAME_FLAG_KEYFRAME,
     FRAME_FLAG_SHARED_HDR,
+    FRAME_REPEAT_SHIFT,
     FLASH_LIMIT_KB,
   };
 

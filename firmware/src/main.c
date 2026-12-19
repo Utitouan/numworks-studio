@@ -37,6 +37,11 @@ typedef struct {
   uint16_t out_buf_rows;
   eadk_color_t *h_prev;
   eadk_color_t *h_cur;
+
+  /* Gallery 2x zoom viewport (16-pixel aligned crop window in 320x240) */
+  bool zoom_2x;
+  uint16_t zoom_x;
+  uint16_t zoom_y;
 } decode_ctx_t;
 
 /* 12.8 KB 4-byte aligned workspace for TJpgDec JD_FASTDECODE=2 */
@@ -280,6 +285,38 @@ static int jpeg_out_func(JDEC *jd, void *bitmap, JRECT *rect) {
     return 1;
   }
 
+  /* Gallery 2x zoom viewport: upscale matching 16x16 MCUs directly to LCD */
+  if (ctx->zoom_2x) {
+    if (rect->left < ctx->zoom_x || rect->top < ctx->zoom_y ||
+        rect->right < ctx->zoom_x || rect->left >= ctx->zoom_x + 160 ||
+        rect->bottom < ctx->zoom_y || rect->top >= ctx->zoom_y + 120) {
+      return 1;
+    }
+    if (!ctx->vblank_done) {
+      eadk_display_wait_for_vblank();
+      ctx->vblank_done = true;
+    }
+    uint16_t eff_w = w;
+    uint16_t eff_h = h;
+    if (rect->left + eff_w > ctx->zoom_x + 160) {
+      eff_w = (uint16_t)(ctx->zoom_x + 160 - rect->left);
+    }
+    if (rect->top + eff_h > ctx->zoom_y + 120) {
+      eff_h = (uint16_t)(ctx->zoom_y + 120 - rect->top);
+    }
+    if (eff_w > 16) eff_w = 16;
+    if (eff_h > 16) eff_h = 16;
+    upscale_2x_bilinear_tile(src, eff_w, eff_h, tile_up_buf, (uint16_t)(eff_w * 2));
+    eadk_rect_t r = {
+      (uint16_t)((rect->left - ctx->zoom_x) * 2),
+      (uint16_t)((rect->top - ctx->zoom_y) * 2),
+      (uint16_t)(eff_w * 2),
+      (uint16_t)(eff_h * 2)
+    };
+    eadk_display_push_rect(r, tile_up_buf);
+    return 1;
+  }
+
   /* Native 320x240 strip-buffered push */
   for (uint16_t row = 0; row < h; row++) {
     memcpy(&strip_buf[(uint32_t)row * MEDIA_WIDTH + rect->left],
@@ -323,7 +360,7 @@ static void build_sof0_sos(uint8_t out[33], uint16_t w, uint16_t h) {
   out[8] = (uint8_t)(w & 0xFF);
 }
 
-static void render_frame_by_index(const media_header_t *hdr, uint32_t index) {
+static void render_frame_ext(const media_header_t *hdr, uint32_t index, bool zoom_2x, uint16_t zoom_x, uint16_t zoom_y) {
   const media_frame_entry_t *ent = &hdr->frames[index];
   uint32_t lf = ent->length_and_flags;
   uint32_t payload_len = lf & FRAME_LEN_MASK;
@@ -350,6 +387,9 @@ static void render_frame_by_index(const media_header_t *hdr, uint32_t index) {
   ctx.src_h = (scale_mode == SCALE_2X) ? 120 : (scale_mode == SCALE_4_3 ? 180 : MEDIA_HEIGHT);
   ctx.h_prev = h_line_a;
   ctx.h_cur = h_line_b;
+  ctx.zoom_2x = zoom_2x && (scale_mode == SCALE_NONE);
+  ctx.zoom_x = zoom_x;
+  ctx.zoom_y = zoom_y;
 
   if (!shared_hdr) {
     /* Standard self-contained full JPEG (Gallery or full-JPEG fallback) */
@@ -412,6 +452,10 @@ static void render_frame_by_index(const media_header_t *hdr, uint32_t index) {
   if (jd_prepare(&jdec, jpeg_in_func, jd_workspace, sizeof(jd_workspace), &ctx) == JDR_OK) {
     jd_decomp(&jdec, jpeg_out_func, 0);
   }
+}
+
+static void render_frame_by_index(const media_header_t *hdr, uint32_t index) {
+  render_frame_ext(hdr, index, false, 0, 0);
 }
 
 /* Reconstruct exact screen state at `target` by replaying from its preceding keyframe */
@@ -518,23 +562,52 @@ static void draw_gallery_hud(const media_header_t *hdr, uint32_t index, bool sli
   draw_bottom_pill(buf);
 }
 
+static void draw_seek_bar(uint32_t frame, uint32_t frame_count) {
+  if (frame_count <= 1) {
+    return;
+  }
+  uint16_t fill_w = (uint16_t)(((uint64_t)(frame + 1) * (MEDIA_WIDTH - 16)) / frame_count);
+  eadk_rect_t bg = {8, 232, MEDIA_WIDTH - 16, 4};
+  eadk_display_push_rect_uniform(bg, eadk_color_black);
+  if (fill_w > 0) {
+    eadk_rect_t fg = {8, 232, fill_w, 4};
+    eadk_display_push_rect_uniform(fg, eadk_color_white);
+  }
+}
+
+static uint32_t frame_repeat_ticks(const media_header_t *hdr, uint32_t index) {
+  return ((hdr->frames[index].length_and_flags & FRAME_REPEAT_MASK) >> FRAME_REPEAT_SHIFT) + 1u;
+}
+
 static int run_video_mode(const media_header_t *hdr) {
+  static const uint16_t speed_num[4] = {200, 100, 67, 50}; /* 0.5x, 1x, 1.5x, 2x frame_ms scale (%) */
+  static const char *const speed_labels[4] = {"x0.5", "x1", "x1.5", "x2"};
+
   uint32_t frame_count = hdr->frame_count;
-  uint32_t frame_ms = hdr->frame_ms ? hdr->frame_ms : 71;
+  uint32_t base_ms = hdr->frame_ms ? hdr->frame_ms : 71;
   bool loop = (hdr->flags & MEDIA_FLAG_LOOP) != 0;
-  uint32_t skip_step = (2000 / frame_ms);
+  uint32_t skip_step = (2000 / base_ms);
   if (skip_step < 1) {
     skip_step = 1;
   }
 
   uint32_t frame = 0;
+  uint8_t speed_idx = 1; /* 1x */
   bool paused = false;
   bool dirty = true;
   bool need_reconstruct = false;
+  uint64_t hud_until = 0;
+  bool show_seek_hud = false;
+  const char *temp_badge = NULL;
   eadk_keyboard_state_t prev_kbd = eadk_keyboard_scan();
 
   while (true) {
     uint64_t t0 = eadk_timing_millis();
+    uint32_t eff_frame_ms = (base_ms * speed_num[speed_idx]) / 100u;
+    if (eff_frame_ms < 16u) {
+      eff_frame_ms = 16u;
+    }
+    uint32_t hold_ms = eff_frame_ms * frame_repeat_ticks(hdr, frame);
 
     if (dirty) {
       if (need_reconstruct) {
@@ -547,13 +620,27 @@ static int run_video_mode(const media_header_t *hdr) {
       if (cap_off != 0) {
         draw_bottom_pill((const char *)(video_frames_bin + cap_off));
       }
+      if (show_seek_hud && t0 < hud_until) {
+        draw_seek_bar(frame, frame_count);
+      }
       if (paused) {
         draw_top_badge("PAUSE");
+      } else if (temp_badge && t0 < hud_until) {
+        draw_top_badge(temp_badge);
       }
       dirty = false;
     }
 
     while (true) {
+      uint64_t now = eadk_timing_millis();
+      if ((show_seek_hud || temp_badge) && now >= hud_until) {
+        show_seek_hud = false;
+        temp_badge = NULL;
+        need_reconstruct = true;
+        dirty = true;
+        break;
+      }
+
       eadk_keyboard_state_t kbd = eadk_keyboard_scan();
       eadk_keyboard_state_t pressed = kbd & ~prev_kbd;
       prev_kbd = kbd;
@@ -568,9 +655,30 @@ static int run_video_mode(const media_header_t *hdr) {
         paused = !paused;
         dirty = true;
         if (!paused) {
-          /* Cleanly remove the PAUSE badge by reconstructing current frame */
           need_reconstruct = true;
         }
+        break;
+      }
+
+      if (eadk_keyboard_key_down(pressed, eadk_key_up)) {
+        if (speed_idx < 3) {
+          speed_idx++;
+        }
+        temp_badge = speed_labels[speed_idx];
+        hud_until = now + 950;
+        need_reconstruct = true;
+        dirty = true;
+        break;
+      }
+
+      if (eadk_keyboard_key_down(pressed, eadk_key_down)) {
+        if (speed_idx > 0) {
+          speed_idx--;
+        }
+        temp_badge = speed_labels[speed_idx];
+        hud_until = now + 950;
+        need_reconstruct = true;
+        dirty = true;
         break;
       }
 
@@ -584,6 +692,8 @@ static int run_video_mode(const media_header_t *hdr) {
           frame = (snapped == frame && next_f > frame) ? next_f : snapped;
           need_reconstruct = !(hdr->frames[frame].length_and_flags & FRAME_FLAG_KEYFRAME);
         }
+        show_seek_hud = true;
+        hud_until = now + 1000;
         dirty = true;
         break;
       }
@@ -593,13 +703,15 @@ static int run_video_mode(const media_header_t *hdr) {
         uint32_t prev_f = (frame + frame_count - (step % frame_count)) % frame_count;
         frame = paused ? prev_f : snap_to_keyframe(hdr, prev_f);
         need_reconstruct = !(hdr->frames[frame].length_and_flags & FRAME_FLAG_KEYFRAME);
+        show_seek_hud = true;
+        hud_until = now + 1000;
         dirty = true;
         break;
       }
 
       if (!paused) {
-        uint64_t elapsed = eadk_timing_millis() - t0;
-        if (elapsed >= frame_ms) {
+        uint64_t elapsed = now - t0;
+        if (elapsed >= hold_ms) {
           if (frame + 1 < frame_count) {
             frame++;
             dirty = true;
@@ -612,7 +724,7 @@ static int run_video_mode(const media_header_t *hdr) {
           }
           break;
         }
-        uint64_t remaining = frame_ms - elapsed;
+        uint64_t remaining = hold_ms - elapsed;
         eadk_timing_msleep(remaining > 8 ? 8 : (uint32_t)remaining);
       } else {
         eadk_timing_msleep(16);
@@ -628,15 +740,29 @@ static int run_gallery_mode(const media_header_t *hdr) {
   bool slideshow = (hdr->flags & MEDIA_FLAG_SLIDESHOW) != 0;
 
   uint32_t index = 0;
+  bool zoom_2x = false;
+  uint16_t zoom_x = 80;
+  uint16_t zoom_y = 60;
   bool dirty = true;
   uint64_t last_slide_t = eadk_timing_millis();
   eadk_keyboard_state_t prev_kbd = eadk_keyboard_scan();
 
   while (true) {
     if (dirty) {
-      render_frame_by_index(hdr, index);
-      if (show_hud) {
-        draw_gallery_hud(hdr, index, slideshow);
+      bool is_kf = (hdr->frames[index].length_and_flags & FRAME_FLAG_KEYFRAME) != 0;
+      if (zoom_2x && is_kf) {
+        render_frame_ext(hdr, index, true, zoom_x, zoom_y);
+        draw_top_badge("x2");
+      } else {
+        zoom_2x = false;
+        if (is_kf) {
+          render_frame_by_index(hdr, index);
+        } else {
+          reconstruct_frame(hdr, index);
+        }
+        if (show_hud) {
+          draw_gallery_hud(hdr, index, slideshow);
+        }
       }
       dirty = false;
       last_slide_t = eadk_timing_millis();
@@ -651,8 +777,38 @@ static int run_gallery_mode(const media_header_t *hdr) {
       return 0;
     }
 
-    if (eadk_keyboard_key_down(pressed, eadk_key_right) ||
-        eadk_keyboard_key_down(pressed, eadk_key_down)) {
+    if (eadk_keyboard_key_down(pressed, eadk_key_plus)) {
+      if ((hdr->frames[index].length_and_flags & FRAME_FLAG_KEYFRAME) != 0) {
+        zoom_2x = true;
+        zoom_x = 80;
+        zoom_y = 64;
+        slideshow = false;
+        dirty = true;
+      }
+    } else if (eadk_keyboard_key_down(pressed, eadk_key_minus)) {
+      if (zoom_2x) {
+        zoom_2x = false;
+        dirty = true;
+      }
+    } else if (zoom_2x) {
+      if (eadk_keyboard_key_down(pressed, eadk_key_right) && zoom_x + 32 <= 160) {
+        zoom_x += 32;
+        dirty = true;
+      } else if (eadk_keyboard_key_down(pressed, eadk_key_left) && zoom_x >= 32) {
+        zoom_x -= 32;
+        dirty = true;
+      } else if (eadk_keyboard_key_down(pressed, eadk_key_down) && zoom_y + 16 <= 112) {
+        zoom_y += 16;
+        dirty = true;
+      } else if (eadk_keyboard_key_down(pressed, eadk_key_up) && zoom_y >= 16) {
+        zoom_y -= 16;
+        dirty = true;
+      } else if (eadk_keyboard_key_down(pressed, eadk_key_ok)) {
+        zoom_2x = false;
+        dirty = true;
+      }
+    } else if (eadk_keyboard_key_down(pressed, eadk_key_right) ||
+               eadk_keyboard_key_down(pressed, eadk_key_down)) {
       index = (index + 1) % count;
       dirty = true;
     } else if (eadk_keyboard_key_down(pressed, eadk_key_left) ||

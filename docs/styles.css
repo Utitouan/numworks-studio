@@ -337,6 +337,16 @@ code {
   text-decoration: underline;
 }
 
+.danger-text {
+  color: var(--danger);
+}
+
+.pill-btn.is-usb-ok {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
 /* ---------- Main Container ---------- */
 .main {
   display: flex;
@@ -896,12 +906,23 @@ code {
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
-  transition: border-color 140ms ease, transform 140ms ease;
+  cursor: grab;
+  transition: border-color 140ms ease, transform 140ms ease, opacity 140ms ease;
 }
 
 .photo-card:hover {
   border-color: var(--border-strong);
   transform: translateY(-2px);
+}
+
+.photo-card.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.photo-card.is-drag-target {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok-soft);
 }
 
 .photo-thumb-wrap {
@@ -1199,6 +1220,13 @@ code {
   margin-top: 8px;
 }
 
+.sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .subtitles-list {
   display: flex;
   flex-direction: column;
@@ -1214,8 +1242,16 @@ code {
 }
 
 /* Progress / Alerts / Result */
-.progress-block p {
-  margin: 6px 0 0;
+.progress-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.progress-foot p {
+  margin: 0;
 }
 
 .bar-track {
