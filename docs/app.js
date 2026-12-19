@@ -162,12 +162,19 @@
   }
 
   function updateEngineBadge() {
-    if (state.hasLocalServer && !state.useStaticEngine) {
+    if (!state.hasLocalServer) {
+      els.modeBadge.classList.add("hidden");
+      els.toggleEngineBtn.classList.add("hidden");
+      return;
+    }
+    els.modeBadge.classList.remove("hidden");
+    els.toggleEngineBtn.classList.remove("hidden");
+    if (!state.useStaticEngine) {
       els.modeBadge.textContent = "Serveur local";
       els.modeBadge.className = "status-pill is-local";
       els.toggleEngineBtn.textContent = "Mode navigateur";
     } else {
-      els.modeBadge.textContent = "100 % Navigateur";
+      els.modeBadge.textContent = "Mode navigateur";
       els.modeBadge.className = "status-pill is-static";
       els.toggleEngineBtn.textContent = "Serveur local";
     }
@@ -408,6 +415,9 @@
     ctx.imageSmoothingQuality = "high";
     ctx.clearRect(0, 0, 55, 56);
     ctx.drawImage(hi, 0, 0, 55, 56);
+    if (els.resetIconBtn) {
+      els.resetIconBtn.classList.toggle("hidden", !state.customIconSource);
+    }
   }
 
   function getIconRgba55x56() {
@@ -1121,14 +1131,21 @@
   // --- Build & Result UI ---
   function updateBuildButton() {
     const ready = state.mode === "video" ? Boolean(state.videoFile) : state.photos.length > 0;
+    const hasResult = !els.resultBox.classList.contains("hidden");
     els.buildBtn.disabled = !ready || state.building;
-    els.buildBtn.textContent = state.building ? "Génération…" : "Créer le .nwa";
+    els.buildBtn.classList.toggle("is-secondary", hasResult && !state.building);
+    els.buildBtn.textContent = state.building
+      ? "Génération…"
+      : hasResult
+        ? "Regénérer le .nwa"
+        : "Créer le .nwa";
   }
 
   function hideResultAndError() {
     els.errorBox.classList.add("hidden");
     els.resultBox.classList.add("hidden");
     els.installStatus.classList.add("hidden");
+    updateBuildButton();
   }
 
   function setProgress(pct, text) {
@@ -1188,6 +1205,14 @@
     state.lastInstallUrl = installUrl || null;
     els.installUsbBtn.classList.toggle("hidden", !installUrl);
     els.installStatus.classList.add("hidden");
+
+    if (els.shortcutsHint) {
+      els.shortcutsHint.innerHTML =
+        stats.mode === "video"
+          ? "<kbd>OK</kbd> Lecture/Pause · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter"
+          : "<kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>+</kbd><kbd>-</kbd> Zoom ×2 · <kbd>OK</kbd> Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter";
+    }
+    updateBuildButton();
   }
 
   async function runBuild() {
@@ -1466,6 +1491,33 @@
     }
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+
+  // Invalidate stale result when settings or identity change
+  [
+    els.appNameInput,
+    els.trimStart,
+    els.trimEnd,
+    els.trimStartRange,
+    els.trimEndRange,
+    els.videoCompression,
+    els.videoFitMode,
+    els.videoFps,
+    els.videoQuality,
+    els.videoLoop,
+    els.videoGrayscale,
+    els.galleryFitMode,
+    els.galleryQuality,
+    els.gallerySlideshow,
+    els.galleryShowHud,
+    els.galleryBurstMode,
+    els.iconRounded,
+  ].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("change", hideResultAndError);
+    if (el.tagName === "INPUT" && (el.type === "text" || el.type === "number" || el.type === "range")) {
+      el.addEventListener("input", hideResultAndError);
+    }
+  });
 
   // Init
   initTheme();

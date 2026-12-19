@@ -24,6 +24,7 @@
   --danger-soft: rgba(248, 113, 113, 0.14);
   --focus-ring: rgba(255, 255, 255, 0.16);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -185,9 +186,10 @@ code {
 
 .brand {
   color: var(--ink);
-  font-size: 0.98rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .topbar-left,
@@ -233,18 +235,33 @@ code {
   justify-content: center;
   gap: 8px;
   padding: 0 22px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--cta-bg);
   color: var(--cta-ink);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
   font-weight: 600;
-  transition: background-color 140ms ease, opacity 140ms ease;
+  letter-spacing: -0.01em;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
 
 .cta-primary:hover:not(:disabled) {
   background: var(--cta-hover);
+}
+
+.cta-primary.is-secondary {
+  min-height: 36px;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.cta-primary.is-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .cta-primary:disabled {
@@ -388,10 +405,11 @@ code {
 .hero-text h1 {
   margin: 0 0 10px;
   color: var(--ink);
-  font-size: clamp(1.7rem, 3.6vw, 2.35rem);
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.8vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 
 .hero-text p {
@@ -437,9 +455,10 @@ code {
 .drop-heading {
   margin: 0;
   color: var(--ink);
-  font-size: 1.12rem;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .drop-sub {
@@ -487,8 +506,10 @@ code {
 .info-card h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 0.96rem;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .info-card p {
@@ -532,7 +553,8 @@ code {
   display: block;
   margin-bottom: 2px;
   color: var(--ink);
-  font-size: 0.88rem;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
   font-weight: 600;
 }
 
@@ -546,31 +568,6 @@ code {
 .step-item a {
   color: var(--ink);
   font-weight: 500;
-}
-
-.controls-preview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-}
-
-.controls-col strong {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.controls-col p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.65;
 }
 
 .landing-footer {
@@ -1089,8 +1086,10 @@ code {
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  font-size: 0.84rem;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .side-step-label span {
@@ -1478,7 +1477,7 @@ code {
 
 .btn-download {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 42px;
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -1486,7 +1485,8 @@ code {
   border-radius: 999px;
   background: var(--ok);
   color: #fff;
-  font-size: 0.86rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
   transition: filter 120ms ease;
@@ -1506,15 +1506,17 @@ code {
 }
 
 .shortcuts-box {
+  margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ok-border);
 }
 
 .shortcuts-title {
   display: block;
   margin-bottom: 5px;
-  color: var(--text);
-  font-size: 0.74rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -1537,8 +1539,7 @@ kbd {
 @media (max-width: 900px) {
   .studio,
   .feature-grid,
-  .steps-strip,
-  .controls-preview {
+  .steps-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 

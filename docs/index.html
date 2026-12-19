@@ -10,6 +10,9 @@
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23212121'/%3E%3Cpolygon points='25,19 25,45 46,32' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" />
   <title>NumWorks Studio</title>
   <script>
     (function () {
@@ -40,11 +43,8 @@
       </div>
 
       <div class="topbar-right">
-        <span id="modeBadge" class="status-pill">Détection…</span>
+        <span id="modeBadge" class="status-pill hidden">Détection…</span>
         <button id="toggleEngineBtn" class="pill-btn sm hidden" type="button">Navigateur</button>
-        <a class="pill-btn sm" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
-          my.numworks.com ↗
-        </a>
         <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Passer en mode clair" title="Changer de thème">
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
           <svg class="icon-moon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -126,17 +126,6 @@
               <strong>Installez en USB</strong>
               <p>Transférez sur <a href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">my.numworks.com/apps</a> en 10 secondes.</p>
             </div>
-          </div>
-        </div>
-
-        <div class="controls-preview">
-          <div class="controls-col">
-            <strong>Commandes Vidéo sur la NumWorks</strong>
-            <p><kbd>OK</kbd> Lecture/Pause · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse (×0.5 à ×2) · <kbd>Back</kbd> Quitter</p>
-          </div>
-          <div class="controls-col">
-            <strong>Commandes Galerie sur la NumWorks</strong>
-            <p><kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>+</kbd><kbd>-</kbd> Zoom ×2 · <kbd>OK</kbd> Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter</p>
           </div>
         </div>
 
@@ -258,7 +247,7 @@
                 </label>
                 <div class="icon-sub-actions">
                   <button id="uploadIconBtn" class="text-btn" type="button">Importer icône</button>
-                  <button id="resetIconBtn" class="text-btn muted" type="button">Défaut</button>
+                  <button id="resetIconBtn" class="text-btn muted hidden" type="button">Défaut</button>
                   <label class="check-label small">
                     <input id="iconRounded" type="checkbox" checked />
                     <span>Arrondi</span>
@@ -435,19 +424,17 @@
                   <span>1. Télécharger le .nwa</span>
                 </a>
                 <a class="pill-btn full-btn" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
-                  2. Installer via my.numworks.com/apps ↗
+                  2. Installer sur my.numworks.com/apps ↗
                 </a>
-                <button id="installUsbBtn" class="pill-btn full-btn hidden" type="button">Installer directement en USB (serveur local)</button>
+                <button id="installUsbBtn" class="pill-btn full-btn hidden" type="button">Installer en USB (serveur local)</button>
               </div>
               <p id="installStatus" class="muted small hidden"></p>
-            </div>
-          </div>
 
-          <div class="shortcuts-box">
-            <span class="shortcuts-title">Commandes sur la NumWorks</span>
-            <p id="shortcutsHint" class="shortcuts muted small">
-              <kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter
-            </p>
+              <div class="shortcuts-box">
+                <span class="shortcuts-title">Commandes sur la calculatrice</span>
+                <p id="shortcutsHint" class="shortcuts muted small"></p>
+              </div>
+            </div>
           </div>
         </div>
       </aside>
