@@ -38,12 +38,21 @@
   const els = {
     modeBadge: $("modeBadge"),
     toggleEngineBtn: $("toggleEngineBtn"),
-    tabVideo: $("tabVideo"),
-    tabGallery: $("tabGallery"),
+    themeToggleBtn: $("themeToggleBtn"),
+    globalDropOverlay: $("globalDropOverlay"),
+    emptyHero: $("emptyHero"),
+    workspaceArea: $("workspaceArea"),
+    smartDropzone: $("smartDropzone"),
+    smartInput: $("smartInput"),
+    clearVideoBtn: $("clearVideoBtn"),
+    settingsDrawer: $("settingsDrawer"),
+    settingsStateBadge: $("settingsStateBadge"),
+    videoSettingsBody: $("videoSettingsBody"),
+    gallerySettingsBody: $("gallerySettingsBody"),
+    iconQuickBtn: $("iconQuickBtn"),
     panelVideo: $("panelVideo"),
     panelGallery: $("panelGallery"),
 
-    videoDropzone: $("videoDropzone"),
     videoInput: $("videoInput"),
     videoLoadedArea: $("videoLoadedArea"),
     videoFileName: $("videoFileName"),
@@ -81,7 +90,6 @@
     subtitlesList: $("subtitlesList"),
     addSubtitleBtn: $("addSubtitleBtn"),
 
-    galleryDropzone: $("galleryDropzone"),
     galleryInput: $("galleryInput"),
     galleryCountChip: $("galleryCountChip"),
     galleryToolbar: $("galleryToolbar"),
@@ -264,10 +272,6 @@
       els.videoPreview.pause();
     }
 
-    els.tabVideo.classList.toggle("active", isVideo);
-    els.tabGallery.classList.toggle("active", !isVideo);
-    els.tabVideo.setAttribute("aria-selected", String(isVideo));
-    els.tabGallery.setAttribute("aria-selected", String(!isVideo));
     els.panelVideo.classList.toggle("hidden", !isVideo);
     els.panelGallery.classList.toggle("hidden", isVideo);
 
@@ -280,18 +284,48 @@
 
     if (isVideo) {
       els.shortcutsHint.innerHTML =
-        "Touches NumWorks : <kbd>OK</kbd> Pause/Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>Back</kbd>/<kbd>Home</kbd> Quitter";
+        "<kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>Back</kbd> Quitter";
     } else {
       els.shortcutsHint.innerHTML =
-        "Touches NumWorks : <kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>OK</kbd> Compteur/Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd>/<kbd>Home</kbd> Quitter";
+        "<kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>OK</kbd> Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter";
     }
 
+    if (els.videoSettingsBody) els.videoSettingsBody.classList.toggle("hidden", !isVideo);
+    if (els.gallerySettingsBody) els.gallerySettingsBody.classList.toggle("hidden", isVideo);
+
     if (!state.customIconSource) renderIconPreview();
+    syncWorkspaceVisibility();
+    updateSettingsBadge();
     updateBuildButton();
   }
 
-  els.tabVideo.addEventListener("click", () => setMode("video"));
-  els.tabGallery.addEventListener("click", () => setMode("gallery"));
+  function updateSettingsBadge() {
+    if (!els.settingsStateBadge) return;
+    const isCustom =
+      state.mode === "video"
+        ? els.videoCompression.value !== "auto" ||
+          els.videoFitMode.value !== "cover" ||
+          els.videoFps.value !== "auto" ||
+          els.videoQuality.value !== "auto" ||
+          !els.videoLoop.checked ||
+          els.videoGrayscale.checked ||
+          state.subtitles.length > 0
+        : els.galleryFitMode.value !== "contain" ||
+          els.galleryQuality.value !== "auto" ||
+          els.gallerySlideshow.value !== "3" ||
+          !els.galleryShowHud.checked;
+    els.settingsStateBadge.textContent = isCustom ? "Personnalisé" : "Auto";
+    els.settingsStateBadge.classList.toggle("is-custom", isCustom);
+  }
+
+  function syncWorkspaceVisibility() {
+    const hasMedia = state.mode === "video" ? Boolean(state.videoFile) : state.photos.length > 0;
+    if (els.emptyHero) els.emptyHero.classList.toggle("hidden", hasMedia);
+    if (els.workspaceArea) els.workspaceArea.classList.toggle("hidden", !hasMedia);
+    if (!hasMedia && els.settingsDrawer) {
+      els.settingsDrawer.open = false;
+    }
+  }
 
   // --- Icon 55x56 Renderer ---
   function drawRoundedRectPath(ctx, x, y, w, h, r) {
@@ -556,33 +590,47 @@
   requestAnimationFrame(tickPreview);
 
   // --- Dropzones ---
+  let dragDepth = 0;
+
   function setupDropzone(zone, input, onFiles) {
-    zone.addEventListener("click", () => input.click());
-    zone.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+    if (zone) {
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          input.click();
+        }
+      });
+      zone.addEventListener("dragover", (e) => {
         e.preventDefault();
-        input.click();
-      }
-    });
-    zone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      zone.classList.add("dragover");
-    });
-    zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
-    zone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      zone.classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files.length) onFiles(e.dataTransfer.files);
-    });
-    input.addEventListener("change", () => {
-      if (input.files && input.files.length) onFiles(input.files);
-    });
+        zone.classList.add("dragover");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        zone.classList.remove("dragover");
+        dragDepth = 0;
+        if (els.globalDropOverlay) els.globalDropOverlay.classList.add("hidden");
+        if (e.dataTransfer && e.dataTransfer.files.length) onFiles(e.dataTransfer.files);
+      });
+    }
+    if (input) {
+      input.addEventListener("change", () => {
+        if (input.files && input.files.length) {
+          const picked = Array.from(input.files);
+          input.value = "";
+          onFiles(picked);
+        }
+      });
+    }
   }
 
   // --- Video File & Trim Sync ---
   function handleVideoFile(fileList) {
     const file = fileList[0];
     if (!file) return;
+    if (state.mode !== "video") setMode("video");
     if (state.videoObjUrl) URL.revokeObjectURL(state.videoObjUrl);
 
     state.videoFile = file;
@@ -590,7 +638,6 @@
     els.videoFileName.textContent = file.name;
     els.videoFileMeta.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} Mo`;
 
-    els.videoDropzone.classList.add("hidden");
     els.videoLoadedArea.classList.remove("hidden");
     els.videoPreview.src = state.videoObjUrl;
 
@@ -601,14 +648,38 @@
 
     hideResultAndError();
     updatePlayIcons();
+    syncWorkspaceVisibility();
     updateBuildButton();
   }
 
-  setupDropzone(els.videoDropzone, els.videoInput, handleVideoFile);
+  function clearVideo() {
+    if (!els.videoPreview.paused) els.videoPreview.pause();
+    if (state.videoObjUrl) URL.revokeObjectURL(state.videoObjUrl);
+    state.videoFile = null;
+    state.videoObjUrl = null;
+    state.videoDuration = 0;
+    els.videoPreview.removeAttribute("src");
+    els.videoPreview.load();
+    els.videoInput.value = "";
+    els.videoLoadedArea.classList.add("hidden");
+    if (state.iconFromVideoTime !== null) {
+      state.iconFromVideoTime = null;
+      state.customIconSource = null;
+      renderIconPreview();
+    }
+    hideResultAndError();
+    syncWorkspaceVisibility();
+    updateBuildButton();
+  }
+
+  setupDropzone(null, els.videoInput, handleVideoFile);
   els.changeVideoBtn.addEventListener("click", () => {
     els.videoInput.value = "";
     els.videoInput.click();
   });
+  if (els.clearVideoBtn) {
+    els.clearVideoBtn.addEventListener("click", clearVideo);
+  }
 
   function syncTrimVisuals() {
     const { start, end, dur, total } = getTrimBounds();
@@ -702,14 +773,26 @@
   els.videoCompression.addEventListener("change", () => {
     state.frameTimestamps = [];
     syncTrimVisuals();
+    updateSettingsBadge();
   });
-  els.videoGrayscale.addEventListener("change", syncTrimVisuals);
+  els.videoGrayscale.addEventListener("change", () => {
+    syncTrimVisuals();
+    updateSettingsBadge();
+  });
   els.videoFps.addEventListener("change", () => {
     state.frameTimestamps = [];
     syncTrimVisuals();
+    updateSettingsBadge();
   });
-  els.videoQuality.addEventListener("change", syncTrimVisuals);
-  els.videoFitMode.addEventListener("change", () => renderVideoStage(true));
+  els.videoQuality.addEventListener("change", () => {
+    syncTrimVisuals();
+    updateSettingsBadge();
+  });
+  els.videoFitMode.addEventListener("change", () => {
+    renderVideoStage(true);
+    updateSettingsBadge();
+  });
+  els.videoLoop.addEventListener("change", updateSettingsBadge);
   els.simJpegPreview.addEventListener("change", () => renderVideoStage(true));
 
   els.setStartNowBtn.addEventListener("click", () => {
@@ -732,6 +815,12 @@
     syncTrimVisuals();
   });
 
+  function flashIconPreview() {
+    if (!els.iconQuickBtn) return;
+    els.iconQuickBtn.classList.add("is-flash");
+    setTimeout(() => els.iconQuickBtn.classList.remove("is-flash"), 900);
+  }
+
   els.captureFrameIconBtn.addEventListener("click", () => {
     if (!els.videoPreview.videoWidth) return;
     const snap = document.createElement("canvas");
@@ -743,6 +832,12 @@
     state.iconFromVideoTime = els.videoPreview.currentTime || 0;
     state.iconFromPhotoIndex = null;
     renderIconPreview();
+    flashIconPreview();
+    const prev = els.captureFrameIconBtn.textContent;
+    els.captureFrameIconBtn.textContent = "Icône capturée ✓";
+    setTimeout(() => {
+      els.captureFrameIconBtn.textContent = prev;
+    }, 1200);
   });
 
   // --- Subtitles UI ---
@@ -765,6 +860,7 @@
         state.subtitles.splice(idx, 1);
         renderSubtitles();
         renderVideoStage(true);
+        updateSettingsBadge();
       });
       els.subtitlesList.appendChild(row);
     });
@@ -774,12 +870,14 @@
     const lastEnd = state.subtitles.length ? state.subtitles[state.subtitles.length - 1].end : 0;
     state.subtitles.push({ start: Number(lastEnd.toFixed(1)), end: Number((lastEnd + 3).toFixed(1)), text: "" });
     renderSubtitles();
+    updateSettingsBadge();
   });
 
   // --- Gallery Handling ---
   function handlePhotoFiles(fileList) {
     const added = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
     if (!added.length) return;
+    if (state.mode !== "gallery") setMode("gallery");
 
     for (const file of added) {
       const url = URL.createObjectURL(file);
@@ -796,10 +894,11 @@
 
     hideResultAndError();
     renderPhotoGrid();
+    syncWorkspaceVisibility();
     updateBuildButton();
   }
 
-  setupDropzone(els.galleryDropzone, els.galleryInput, handlePhotoFiles);
+  setupDropzone(null, els.galleryInput, handlePhotoFiles);
   els.addMorePhotosBtn.addEventListener("click", () => {
     els.galleryInput.value = "";
     els.galleryInput.click();
@@ -817,7 +916,13 @@
     updateBuildButton();
   });
 
-  els.galleryQuality.addEventListener("change", updateGalleryHint);
+  els.galleryQuality.addEventListener("change", () => {
+    updateGalleryHint();
+    updateSettingsBadge();
+  });
+  els.galleryFitMode.addEventListener("change", updateSettingsBadge);
+  els.gallerySlideshow.addEventListener("change", updateSettingsBadge);
+  els.galleryShowHud.addEventListener("change", updateSettingsBadge);
 
   function updateGalleryHint() {
     els.galleryEstimateHint.textContent = state.photos.length
@@ -828,8 +933,8 @@
   function renderPhotoGrid() {
     const count = state.photos.length;
     els.galleryCountChip.textContent = count <= 1 ? `${count} photo` : `${count} photos`;
-    els.galleryDropzone.classList.toggle("hidden", count > 0);
     els.galleryToolbar.classList.toggle("hidden", count === 0);
+    syncWorkspaceVisibility();
     updateGalleryHint();
 
     els.photoGrid.innerHTML = "";
@@ -877,6 +982,7 @@
         state.iconFromVideoTime = null;
         state.iconFromPhotoIndex = idx;
         renderIconPreview();
+        flashIconPreview();
       });
 
       card.querySelector(".del-photo").addEventListener("click", () => {
@@ -894,11 +1000,7 @@
   function updateBuildButton() {
     const ready = state.mode === "video" ? Boolean(state.videoFile) : state.photos.length > 0;
     els.buildBtn.disabled = !ready || state.building;
-    els.buildBtn.textContent = state.building
-      ? "Génération en cours…"
-      : state.mode === "video"
-        ? "Créer le fichier .nwa (Vidéo)"
-        : `Créer le fichier .nwa (${state.photos.length} photo${state.photos.length > 1 ? "s" : ""})`;
+    els.buildBtn.textContent = state.building ? "Génération…" : "Créer le .nwa";
   }
 
   function hideResultAndError() {
@@ -1111,7 +1213,103 @@
     }
   });
 
+  // --- Unified Smart Drop + Full-window Drag & Drop ---
+  function handleSmartFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const isVideoLike = (f) =>
+      (f.type && (f.type.startsWith("video/") || f.type === "image/gif")) ||
+      /\.(mp4|webm|mov|mkv|avi|m4v|gif)$/i.test(f.name || "");
+    const videoFile = files.find(isVideoLike);
+    if (videoFile) {
+      handleVideoFile([videoFile]);
+      return;
+    }
+    const imageFiles = files.filter(
+      (f) => (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name || "")
+    );
+    if (imageFiles.length) {
+      handlePhotoFiles(imageFiles);
+    }
+  }
+
+  if (els.smartDropzone && els.smartInput) {
+    setupDropzone(els.smartDropzone, els.smartInput, handleSmartFiles);
+  }
+
+  window.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+    dragDepth += 1;
+    if (els.globalDropOverlay) els.globalDropOverlay.classList.remove("hidden");
+  });
+  window.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0 && els.globalDropOverlay) {
+      els.globalDropOverlay.classList.add("hidden");
+    }
+  });
+  window.addEventListener("drop", (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    dragDepth = 0;
+    if (els.globalDropOverlay) els.globalDropOverlay.classList.add("hidden");
+    handleSmartFiles(e.dataTransfer.files);
+  });
+
+  window.addEventListener("dragend", () => {
+    dragDepth = 0;
+    if (els.globalDropOverlay) els.globalDropOverlay.classList.add("hidden");
+  });
+
+  // Spacebar toggles video preview playback when not typing
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || state.mode !== "video" || !state.videoFile) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+    e.preventDefault();
+    toggleVideoPlay();
+  });
+
+  if (els.iconQuickBtn) {
+    els.iconQuickBtn.addEventListener("click", () => els.iconInput.click());
+  }
+
+  // --- Theme Toggle (Dark default like ChatGPT / Light) ---
+  function applyTheme(light) {
+    document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", light ? "#ffffff" : "#212121");
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.setAttribute("aria-label", light ? "Passer en mode sombre" : "Passer en mode clair");
+      const sun = els.themeToggleBtn.querySelector(".icon-sun");
+      const moon = els.themeToggleBtn.querySelector(".icon-moon");
+      if (sun) sun.classList.toggle("hidden", light);
+      if (moon) moon.classList.toggle("hidden", !light);
+    }
+  }
+
+  function initTheme() {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    applyTheme(isLight);
+    if (!els.themeToggleBtn) return;
+    els.themeToggleBtn.addEventListener("click", () => {
+      const nextLight = document.documentElement.getAttribute("data-theme") !== "light";
+      applyTheme(nextLight);
+      try {
+        window.localStorage.setItem("nws-theme", nextLight ? "light" : "dark");
+      } catch (_) {
+        // Ignore storage errors
+      }
+    });
+  }
+
   // Init
+  initTheme();
   setMode("video");
   renderIconPreview();
   syncTrimVisuals();
