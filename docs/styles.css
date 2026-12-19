@@ -190,9 +190,14 @@ code {
   letter-spacing: -0.015em;
 }
 
+.topbar-left,
 .topbar-right {
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+.topbar-right {
   gap: 8px;
 }
 
@@ -341,10 +346,9 @@ code {
   color: var(--danger);
 }
 
-.pill-btn.is-usb-ok {
-  border-color: var(--ok-border);
-  background: var(--ok-soft);
-  color: var(--ok);
+.full-btn {
+  width: 100%;
+  min-height: 38px;
 }
 
 /* ---------- Main Container ---------- */
@@ -544,6 +548,31 @@ code {
   font-weight: 500;
 }
 
+.controls-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.controls-col strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.controls-col p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
 .landing-footer {
   display: flex;
   align-items: center;
@@ -612,11 +641,16 @@ code {
 }
 
 .stage-bar-top {
+  position: sticky;
+  top: 58px;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding: 8px 0;
+  background: var(--bg);
 }
 
 .file-title {
@@ -891,8 +925,8 @@ code {
 /* ---------- Gallery ---------- */
 .photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
 }
 
 .photo-grid:empty {
@@ -927,14 +961,23 @@ code {
 
 .photo-thumb-wrap {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
-  background: var(--surface-deep);
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: #000;
 }
 
 .photo-thumb-wrap img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+
+.photo-grid.is-cover .photo-thumb-wrap img {
   object-fit: cover;
 }
 
@@ -942,6 +985,7 @@ code {
   position: absolute;
   top: 7px;
   left: 7px;
+  z-index: 2;
   padding: 1px 7px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.72);
@@ -950,11 +994,34 @@ code {
   font-size: 0.66rem;
 }
 
+.photo-del-overlay {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 2;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: background-color 120ms ease;
+}
+
+.photo-del-overlay:hover {
+  background: var(--danger);
+}
+
 .photo-card-body {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 8px;
+  gap: 8px;
+  padding: 10px;
 }
 
 .photo-card .photo-caption-input {
@@ -970,8 +1037,17 @@ code {
 
 .photo-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.photo-actions-group {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .btn-mini {
@@ -1002,6 +1078,34 @@ code {
 }
 
 /* ---------- Right Panel : Identity, Settings & Export ---------- */
+.side-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.side-step-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.side-step-label span {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 .app-identity {
   display: flex;
   align-items: flex-start;
@@ -1120,8 +1224,9 @@ code {
 
 /* Settings Disclosure */
 .settings-drawer {
-  padding-top: 14px;
+  padding: 12px 0;
   border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-drawer > summary {
@@ -1400,10 +1505,22 @@ code {
   font-weight: 600;
 }
 
-.shortcuts {
-  margin: 0;
+.shortcuts-box {
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+
+.shortcuts-title {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.shortcuts {
+  margin: 0;
+  line-height: 1.7;
 }
 
 kbd {
@@ -1420,7 +1537,8 @@ kbd {
 @media (max-width: 900px) {
   .studio,
   .feature-grid,
-  .steps-strip {
+  .steps-strip,
+  .controls-preview {
     grid-template-columns: minmax(0, 1fr);
   }
 

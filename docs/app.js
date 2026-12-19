@@ -38,7 +38,7 @@
 
   const els = {
     modeBadge: $("modeBadge"),
-    usbDetectBtn: $("usbDetectBtn"),
+    backHomeBtn: $("backHomeBtn"),
     toggleEngineBtn: $("toggleEngineBtn"),
     themeToggleBtn: $("themeToggleBtn"),
     globalDropOverlay: $("globalDropOverlay"),
@@ -329,6 +329,7 @@
     const hasMedia = state.mode === "video" ? Boolean(state.videoFile) : state.photos.length > 0;
     if (els.emptyHero) els.emptyHero.classList.toggle("hidden", hasMedia);
     if (els.workspaceArea) els.workspaceArea.classList.toggle("hidden", !hasMedia);
+    if (els.backHomeBtn) els.backHomeBtn.classList.toggle("hidden", !hasMedia);
     if (!hasMedia && els.settingsDrawer) {
       els.settingsDrawer.open = false;
     }
@@ -994,7 +995,10 @@
     updateGalleryHint();
     updateSettingsBadge();
   });
-  els.galleryFitMode.addEventListener("change", updateSettingsBadge);
+  els.galleryFitMode.addEventListener("change", () => {
+    els.photoGrid.classList.toggle("is-cover", els.galleryFitMode.value === "cover");
+    updateSettingsBadge();
+  });
   els.gallerySlideshow.addEventListener("change", updateSettingsBadge);
   els.galleryShowHud.addEventListener("change", updateSettingsBadge);
   if (els.galleryBurstMode) {
@@ -1014,6 +1018,7 @@
     syncWorkspaceVisibility();
     updateGalleryHint();
 
+    els.photoGrid.classList.toggle("is-cover", els.galleryFitMode.value === "cover");
     let draggedPhotoIdx = null;
     els.photoGrid.innerHTML = "";
     state.photos.forEach((photo, idx) => {
@@ -1025,19 +1030,17 @@
         <div class="photo-thumb-wrap">
           <img src="${photo.url}" alt="Photo ${idx + 1}" style="transform:rotate(${rot}deg)" />
           <span class="photo-idx">#${idx + 1}</span>
+          <button type="button" class="photo-del-overlay del-photo" title="Supprimer" aria-label="Supprimer la photo ${idx + 1}">✕</button>
         </div>
         <div class="photo-card-body">
           <input class="photo-caption-input" type="text" maxlength="34" placeholder="Légende (optionnel)" value="${photo.caption.replace(/"/g, "&quot;")}" />
           <div class="photo-actions">
-            <div>
+            <div class="photo-actions-group">
               <button type="button" class="btn-mini move-left" title="Reculer" ${idx === 0 ? "disabled" : ""}>←</button>
               <button type="button" class="btn-mini move-right" title="Avancer" ${idx === count - 1 ? "disabled" : ""}>→</button>
               <button type="button" class="btn-mini rot-photo" title="Pivoter 90°">↻</button>
             </div>
-            <div>
-              <button type="button" class="btn-mini set-icon" title="Définir comme icône">Icône</button>
-              <button type="button" class="btn-mini danger del-photo" title="Supprimer">✕</button>
-            </div>
+            <button type="button" class="btn-mini set-icon" title="Définir comme icône">Icône</button>
           </div>
         </div>
       `;
@@ -1443,43 +1446,16 @@
     });
   }
 
-  // --- Safe WebUSB NumWorks Detection (VID 0x0483 / PID 0xa291) ---
-  function initWebUsbDetection() {
-    if (!els.usbDetectBtn || !navigator.usb) return;
-    els.usbDetectBtn.classList.remove("hidden");
-
-    const isNumWorks = (d) => d && d.vendorId === 0x0483 && (d.productId === 0xa291 || d.productId === 0xdf11);
-
-    const refreshUsb = async () => {
-      try {
-        const devices = await navigator.usb.getDevices();
-        const found = devices.find(isNumWorks);
-        els.usbDetectBtn.textContent = found ? "NumWorks USB ✓" : "USB";
-        els.usbDetectBtn.classList.toggle("is-usb-ok", Boolean(found));
-      } catch (_) {
-        // Ignore restricted WebUSB contexts
+  // --- Back to Home / Reset current workspace ---
+  if (els.backHomeBtn) {
+    els.backHomeBtn.addEventListener("click", () => {
+      if (state.mode === "video") {
+        clearVideo();
+      } else {
+        els.clearPhotosBtn.click();
       }
-    };
-
-    els.usbDetectBtn.addEventListener("click", async () => {
-      try {
-        await navigator.usb.requestDevice({
-          filters: [
-            { vendorId: 0x0483, productId: 0xa291 },
-            { vendorId: 0x0483, productId: 0xdf11 },
-          ],
-        });
-        await refreshUsb();
-      } catch (_) {
-        // User cancelled device picker
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
-
-    if (typeof navigator.usb.addEventListener === "function") {
-      navigator.usb.addEventListener("connect", refreshUsb);
-      navigator.usb.addEventListener("disconnect", refreshUsb);
-    }
-    refreshUsb();
   }
 
   // --- Offline PWA Service Worker ---
@@ -1493,7 +1469,6 @@
 
   // Init
   initTheme();
-  initWebUsbDetection();
   initServiceWorker();
   setMode("video");
   renderIconPreview();

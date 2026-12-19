@@ -34,11 +34,13 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <span class="brand">NumWorks Studio</span>
+      <div class="topbar-left">
+        <span class="brand">NumWorks Studio</span>
+        <button id="backHomeBtn" class="pill-btn sm hidden" type="button">← Nouveau fichier</button>
+      </div>
 
       <div class="topbar-right">
         <span id="modeBadge" class="status-pill">Détection…</span>
-        <button id="usbDetectBtn" class="pill-btn sm hidden" type="button" title="Détecter une NumWorks branchée en USB">USB</button>
         <button id="toggleEngineBtn" class="pill-btn sm hidden" type="button">Navigateur</button>
         <a class="pill-btn sm" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
           my.numworks.com ↗
@@ -124,6 +126,17 @@
               <strong>Installez en USB</strong>
               <p>Transférez sur <a href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">my.numworks.com/apps</a> en 10 secondes.</p>
             </div>
+          </div>
+        </div>
+
+        <div class="controls-preview">
+          <div class="controls-col">
+            <strong>Commandes Vidéo sur la NumWorks</strong>
+            <p><kbd>OK</kbd> Lecture/Pause · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse (×0.5 à ×2) · <kbd>Back</kbd> Quitter</p>
+          </div>
+          <div class="controls-col">
+            <strong>Commandes Galerie sur la NumWorks</strong>
+            <p><kbd>◀</kbd><kbd>▶</kbd> Naviguer · <kbd>+</kbd><kbd>-</kbd> Zoom ×2 · <kbd>OK</kbd> Légende · <kbd>EXE</kbd> Diaporama · <kbd>Back</kbd> Quitter</p>
           </div>
         </div>
 
@@ -228,76 +241,34 @@
         </div>
       </div>
 
-      <!-- RIGHT : CLEAN EXPORT & SETTINGS PANEL -->
+      <!-- RIGHT : CLEAN STEP-BY-STEP EXPORT PANEL -->
       <aside class="studio-side">
         <div class="card side-card">
-          <!-- App Name & Icon -->
-          <div class="app-identity">
-            <button id="iconQuickBtn" class="icon-btn-preview" type="button" title="Changer l'icône" aria-label="Changer l'icône">
-              <canvas id="iconCanvas" width="55" height="56"></canvas>
-            </button>
-            <div class="identity-fields">
-              <label class="field">
-                <span>Nom sur la NumWorks</span>
-                <input id="appNameInput" type="text" maxlength="28" value="Ma Video" placeholder="Ma Video" />
-              </label>
-              <div class="icon-sub-actions">
-                <button id="uploadIconBtn" class="text-btn" type="button">Importer icône</button>
-                <button id="resetIconBtn" class="text-btn muted" type="button">Défaut</button>
-                <label class="check-label small">
-                  <input id="iconRounded" type="checkbox" checked />
-                  <span>Arrondi</span>
+          <!-- Step 1 : Identity -->
+          <div class="side-step">
+            <div class="side-step-label"><span>1</span> Application NumWorks</div>
+            <div class="app-identity">
+              <button id="iconQuickBtn" class="icon-btn-preview" type="button" title="Changer l'icône" aria-label="Changer l'icône">
+                <canvas id="iconCanvas" width="55" height="56"></canvas>
+              </button>
+              <div class="identity-fields">
+                <label class="field">
+                  <span>Nom sur l'écran d'accueil</span>
+                  <input id="appNameInput" type="text" maxlength="28" value="Ma Video" placeholder="Ma Video" />
                 </label>
+                <div class="icon-sub-actions">
+                  <button id="uploadIconBtn" class="text-btn" type="button">Importer icône</button>
+                  <button id="resetIconBtn" class="text-btn muted" type="button">Défaut</button>
+                  <label class="check-label small">
+                    <input id="iconRounded" type="checkbox" checked />
+                    <span>Arrondi</span>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Primary CTA -->
-          <button id="buildBtn" class="cta-primary full" type="button" disabled>
-            Créer le .nwa
-          </button>
-
-          <!-- Progress -->
-          <div id="progressWrap" class="progress-block hidden" aria-live="polite">
-            <div class="bar-track"><div id="progressFill" class="bar-fill is-animated"></div></div>
-            <div class="progress-foot">
-              <p id="progressText" class="muted small">Préparation…</p>
-              <button id="cancelBuildBtn" class="text-btn danger-text" type="button">Annuler</button>
-            </div>
-          </div>
-
-          <!-- Error -->
-          <div id="errorBox" class="alert-error hidden" role="alert"></div>
-
-          <!-- Result -->
-          <div id="resultBox" class="result-block hidden" aria-live="polite">
-            <div class="result-head">
-              <div class="result-file">
-                <span class="ok-dot" aria-hidden="true"></span>
-                <strong id="resultFilename" class="mono">app.nwa</strong>
-              </div>
-              <span id="flashUsageText" class="mono muted small">0 / 2496 Ko</span>
-            </div>
-
-            <div class="bar-track"><div id="flashFill" class="bar-fill ok"></div></div>
-
-            <div id="resultStatsGrid" class="stats-grid"></div>
-            <div id="resultWarn" class="alert-warn hidden"></div>
-
-            <div class="result-actions">
-              <a id="downloadBtn" class="btn-download" download>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Télécharger .nwa</span>
-              </a>
-              <button id="installUsbBtn" class="pill-btn hidden" type="button">Installer USB</button>
-            </div>
-            <p id="installStatus" class="muted small hidden"></p>
-            <p class="install-note muted small">
-              Envoyez ce fichier via <a href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">my.numworks.com/apps</a> en USB.
-            </p>
-          </div>
-
-          <!-- Collapsible Settings (Auto by default) -->
+          <!-- Step 2 : Optional Settings (BEFORE build!) -->
           <details id="settingsDrawer" class="settings-drawer">
             <summary>
               <span class="drawer-title">
@@ -389,7 +360,7 @@
                 <label class="field">
                   <span>Recadrage</span>
                   <select id="galleryFitMode">
-                    <option value="contain" selected>Adapter</option>
+                    <option value="contain" selected>Adapter (entière)</option>
                     <option value="cover">Plein écran</option>
                   </select>
                 </label>
@@ -427,9 +398,57 @@
             </div>
           </details>
 
-          <p id="shortcutsHint" class="shortcuts muted small">
-            <kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter
-          </p>
+          <!-- Step 3 : Build & Install -->
+          <div class="side-step">
+            <div class="side-step-label"><span>2</span> Générer &amp; installer</div>
+            <button id="buildBtn" class="cta-primary full" type="button" disabled>
+              Créer le .nwa
+            </button>
+
+            <div id="progressWrap" class="progress-block hidden" aria-live="polite">
+              <div class="bar-track"><div id="progressFill" class="bar-fill is-animated"></div></div>
+              <div class="progress-foot">
+                <p id="progressText" class="muted small">Préparation…</p>
+                <button id="cancelBuildBtn" class="text-btn danger-text" type="button">Annuler</button>
+              </div>
+            </div>
+
+            <div id="errorBox" class="alert-error hidden" role="alert"></div>
+
+            <div id="resultBox" class="result-block hidden" aria-live="polite">
+              <div class="result-head">
+                <div class="result-file">
+                  <span class="ok-dot" aria-hidden="true"></span>
+                  <strong id="resultFilename" class="mono">app.nwa</strong>
+                </div>
+                <span id="flashUsageText" class="mono muted small">0 / 2496 Ko</span>
+              </div>
+
+              <div class="bar-track"><div id="flashFill" class="bar-fill ok"></div></div>
+
+              <div id="resultStatsGrid" class="stats-grid"></div>
+              <div id="resultWarn" class="alert-warn hidden"></div>
+
+              <div class="result-actions">
+                <a id="downloadBtn" class="btn-download" download>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>1. Télécharger le .nwa</span>
+                </a>
+                <a class="pill-btn full-btn" href="https://my.numworks.com/apps" target="_blank" rel="noopener noreferrer">
+                  2. Installer via my.numworks.com/apps ↗
+                </a>
+                <button id="installUsbBtn" class="pill-btn full-btn hidden" type="button">Installer directement en USB (serveur local)</button>
+              </div>
+              <p id="installStatus" class="muted small hidden"></p>
+            </div>
+          </div>
+
+          <div class="shortcuts-box">
+            <span class="shortcuts-title">Commandes sur la NumWorks</span>
+            <p id="shortcutsHint" class="shortcuts muted small">
+              <kbd>OK</kbd> Lecture · <kbd>◀</kbd><kbd>▶</kbd> ±2 s · <kbd>▲</kbd><kbd>▼</kbd> Vitesse · <kbd>Back</kbd> Quitter
+            </p>
+          </div>
         </div>
       </aside>
     </section>
