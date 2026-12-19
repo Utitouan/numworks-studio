@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://utitouan.github.io/numworks-studio/sitemap.xml
